@@ -42,20 +42,42 @@ I first looked at the smaller changes: could GNOME Shell be moved off Mutter, an
 
 The next build fixed stale pixels beneath translucent preview edges, passed 303 Rust and 17 profiler tests, and matched all 162 image comparisons and four virtual KMS display checksums. It exposed an open layout bug at 1280 x 720 and 250% scale: the controls left no room for the preview. The next run was working on that fix. Those comparisons tested the optimized build against its reference behavior. They are not proof that every component matches GNOME pixel for pixel.
 
+## Benchmarks against GNOME Shell 51
+
+The repository carries a head-to-head comparison with GNOME Shell 51.0, run on one machine with a 1280 x 720 virtual display at 60 Hz. Both shells rendered in software through Mesa llvmpipe, with no GPU involved, and each workload ran eight paired times. Strata's totals include the Weston process hosting it, while GNOME's are its single combined process. The full method, per-trial data, and every measurement are in the repo under docs/benchmarks.
+
+Where Strata is ahead is memory and idle cost:
+
+| Workload | Strata | GNOME 51.0 | Difference |
+| --- | --- | --- | --- |
+| Desktop, display processes | 171.9 MiB PSS | 234.3 MiB PSS | 26.6% less memory |
+| Desktop, shell only | 152.1 MiB PSS | 234.3 MiB PSS | 35.1% less memory |
+| Desktop idle CPU | 0.48% of one core | 0.89% of one core | 42.8% less |
+| Overview, display processes | 180.7 MiB PSS | 234.4 MiB PSS | 22.7% less memory |
+
+Where it is behind is repaint throughput, and it is not close yet:
+
+| Workload | Strata | GNOME 51.0 |
+| --- | --- | --- |
+| Document scroll | 39.2 updates per second, 33.8 ms CPU per update | 59.5 updates per second, 5.7 ms CPU per update |
+| Full repaint | 22.1 updates per second, 58.2 ms CPU per update | 56.7 updates per second, 8.7 ms CPU per update |
+
+Small, sparse updates are roughly even on pacing. With a 60 x 60 patch changing per frame, both shells delivered about 58 updates per second with a 95th percentile frame callback of about 15 ms, though Strata spent more CPU to get there.
+
+That split is about where the project is. The idle and memory work landed first, and it shows. The repaint path is still early, and a full-screen repaint is the worst case for it. Strata is very much a work in progress, so being slower there is expected rather than surprising. What these numbers rule out is claiming a general speedup: on this setup, Strata is a lighter desktop that currently renders heavy updates more slowly than GNOME.
+
 ## Where it stood
 
 Strata had moved beyond mockups into a working, testable desktop prototype. The phased approach was to get core shell interactions behaving correctly, optimize one measured path at a time, and prove that the resulting frames still looked right. The next bar is testing on physical GPUs: how the desktop feels under load, how much idle power it actually uses, how it handles varied displays and scaling, and which everyday GNOME workflows and integrations still need work. It is not a drop-in GNOME replacement yet, and the software and virtual-display benchmarks do not establish a system-wide speedup.
 
 The project is ultimately about keeping GNOME's interaction design while making the work under it easier to reason about. I want to know what wakes the renderer, how much of the screen actually needs to change, and which parts are delaying the next frame. If a rewrite cannot show that clearly, using a different language was not enough.
 
-## Current status: waiting on my own source code
+## Current status: source recovered
 
-The less elegant part. I was developing Strata in Codex Cloud through Hofstra's ChatGPT Edu workspace, and the university has since disabled Codex access. I can no longer open the session.
+The less elegant part had a better ending than I expected. I was developing Strata in Codex Cloud through Hofstra's ChatGPT Edu workspace, and the university disabled Codex access on December 2, with the latest source only in a session I could no longer open and the exported archive never downloaded.
 
-I never linked the project to source control, because most git connectors in that workspace were disabled, and I forgot to download the exported source archive before access went away. So the latest source is sitting in a cloud workspace I cannot open, and I am stuck waiting on recovery requests I have sent to Hofstra ITS and OpenAI Support to get it back.
-
-Until that resolves, development is paused. This page is the record of where the project got to.
+On December 7, Hofstra ITS temporarily re-enabled Codex for a few hours so I could get back in. I reopened the session, downloaded the source archive, and pushed the code to GitHub: [GlitchSlayed/Strata-Shell](https://github.com/GlitchSlayed/Strata-Shell). Development is unpaused, and this time the source lives in version control from the start.
 
 ## Basis for this write-up
 
-The motivation and original constraints come from my [GNOME rewrite discussion](https://chatgpt.com/c/6b0dae9d-b184-83ea-aa2f-a6cae7d2c609?messageId=9ecfc485-9c69-4d16-9f70-412273d99a26) and [rendering-stack discussion](https://chatgpt.com/c/6b0fc7dc-12d8-83ea-9a4b-27bcd96da81d?messageId=a0bb5675-96ee-49d4-b006-bb0d7e2a0f3c). Implementation and benchmark details are from the Strata Codex development reports through December 2, 2026. This write-up is not a recovered copy of the source code.
+The motivation and original constraints come from my [GNOME rewrite discussion](https://chatgpt.com/c/6b0dae9d-b184-83ea-aa2f-a6cae7d2c609?messageId=9ecfc485-9c69-4d16-9f70-412273d99a26) and [rendering-stack discussion](https://chatgpt.com/c/6b0fc7dc-12d8-83ea-9a4b-27bcd96da81d?messageId=a0bb5675-96ee-49d4-b006-bb0d7e2a0f3c). Implementation details are from the Strata Codex development reports through December 2, 2026, and the head-to-head numbers are from the benchmark suite in the public repository. The source itself is on GitHub now, linked above.
