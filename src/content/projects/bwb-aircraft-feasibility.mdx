@@ -57,6 +57,14 @@ Here $e$ is the efficiency factor and $f_k$ is an adjustable correction, initial
 
 The BWB presets also have a larger reference area. Compare $S C_{D,0}$ across the presets. Even with a smaller coefficient, a larger aircraft can have more zero-lift drag at the same dynamic pressure.
 
+To isolate the drag-polar terms, select **Drag Polar** and start from either BWB preset. Change the zero-lift drag coefficient to move the curve vertically. Then restore the preset and vary wingspan at fixed area to change the curvature. The presets only assume values for these inputs. A geometry study would have to account for changes in wetted area, interference drag and spanwise lift distribution.
+
+## Cabin volume and load distribution
+
+The broad center body gives me more ways to arrange passengers, cargo and systems. Usable cabin volume also depends on headroom, access, evacuation routes and how much space the pressure structure takes up.
+
+Spreading payload across the span could bring some of the weight closer to where lift is generated and reduce some wing-root bending loads. The same layout can introduce other bending, shear and torsional loads. I want to compare the spanwise lift and weight distributions for both aircraft before crediting either design with structural savings.
+
 ## Pressurizing a wide cabin
 
 For a thin cylindrical shell, pressure difference $p$, radius $r$ and wall thickness $t$ give an approximate hoop stress
@@ -66,6 +74,8 @@ $$
 $$
 
 That gives me a useful starting point for the tube. The flatter cabin panels on a BWB carry bending loads as well. Their support spacing, curvature and reinforcement determine how much structure I need. The explorer’s 5% and 15% additions are sensitivity cases applied to the whole starting mass. I haven't sized a pressure shell yet.
+
+My first structural comparison would hold the cabin pressure differential fixed and vary cabin width and depth, unsupported panel span, and reinforcement spacing. Simple plate and beam models can estimate stresses and deflections and show which assumptions drive the mass. A more detailed shell model could then test how frames, webs or separate pressure cells redistribute loads. I’ll track the pressure structure and wing bending separately to avoid counting the same mass savings twice.
 
 ## From drag to fuel burn
 
@@ -77,9 +87,15 @@ $$
 
 Here $W_i$ and $W_f$ are the initial and final cruise weights. The estimate assumes constant speed, lift-to-drag ratio and weight-based thrust-specific fuel consumption $c_T$ in inverse time units. A complete mission comparison also needs climb, descent and reserve fuel.
 
-I want to find the break-even mass first, then test what would be required for 15% or 20% fuel savings. Those are questions for the mission model. The plots above only describe steady flight.
+I want to map the change in mission fuel burn across a range of lift-to-drag ratios and structural masses. I’ll start with the break-even boundary and then look for combinations that would yield 10%, 15% or 20% savings. Whether any of those combinations are plausible depends on the baseline mission and the geometry and mass estimates. The plots above only describe steady flight.
 
 ## Research plan
+
+1. **Define the reference mission.** Pick a payload and range. Hold cruise conditions, propulsion technology and fuel reserves fixed across both aircraft.
+2. **Build comparable geometries.** Start with a tube-and-wing baseline and a BWB in OpenVSP. Size both to carry the same payload, including the volume and floor area it needs.
+3. **Estimate cruise drag.** Build up the drag by component and compare lift and drag at the flight conditions the mission requires. A low-speed vortex-lattice result can help check the lift distribution. High-subsonic cruise also needs a treatment of compressibility and drag.
+4. **Estimate structural mass.** Use the same pressure differential and comparable sizing criteria for both aircraft. Compare pressure-shell mass, spanwise loading and the sensitivity to reinforcement assumptions.
+5. **Calculate mission fuel.** Combine the aerodynamic and structural estimates, vary uncertain inputs independently, and record what combinations move the result across the break-even boundary.
 
 <DataTable
   client:load
@@ -108,3 +124,10 @@ I want to find the break-even mass first, then test what would be required for 1
 ## Checks before drawing conclusions
 
 I’ll compare the conventional model with published performance at the same flight condition, check both geometries in OpenVSP and vary the aerodynamic and structural assumptions separately. If the preferred configuration changes within a plausible range of cabin masses, that range belongs in the result.
+
+## Open questions
+
+- What payload and range will make a fair reference mission, and how much usable cabin volume will both aircraft need?
+- Which center-body pressure structure gives a plausible mass estimate at this stage?
+- How well can low-order tools estimate drag at the chosen cruise Mach number?
+- How much does the break-even point move when I change the propulsion assumptions, operating empty weight or fuel reserves?
