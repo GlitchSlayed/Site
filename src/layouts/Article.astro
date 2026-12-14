@@ -229,12 +229,16 @@ const related = posts
   }
 
   .article-grid {
-    grid-template-columns: minmax(0, 1fr) clamp(17rem, 25vw, 20rem);
-    gap: clamp(2rem, 4vw, 4rem);
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 23%, 21rem);
+    column-gap: clamp(1.5rem, 3%, 4rem);
+    row-gap: 1.5rem;
     align-items: start;
   }
 
   .monograph-prose {max-width:100%}
+  .monograph-prose > :global(:is(p, ul, ol, blockquote):not(:has(img, video, svg, .katex-display))) {
+    max-inline-size: 82ch;
+  }
   .monograph-toc {
     position: sticky;
     top: 5.75rem;
@@ -475,7 +479,7 @@ const related = posts
 
   @media (max-width: 62rem), (max-height: 30rem) {
     .article-grid {grid-template-columns:minmax(0,1fr)}
-    .monograph-prose {width:100%;max-width:46rem;margin-inline:auto}
+    .monograph-prose {width:100%;max-width:56rem;margin-inline:auto}
     .monograph-toc {
       display: none;
     }
@@ -484,7 +488,7 @@ const related = posts
     }
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 53.75em) {
     .monograph-header {grid-template-columns:minmax(0,1fr);margin-block:2rem}
   }
 </style>

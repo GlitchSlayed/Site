@@ -13,7 +13,7 @@ export function initReader() {
   const large = reader.querySelector<HTMLButtonElement>('#type-up')!;
   const toolbar = reader.querySelector<HTMLElement>('.reader-toolbar')!;
   const header = document.querySelector<HTMLElement>('.header');
-  const media = window.matchMedia('(min-width: 1000px)');
+  const media = window.matchMedia('(min-width: 62.5em)');
   let mode = 'continuous';
   let spread = 0;
   let size = 18;
