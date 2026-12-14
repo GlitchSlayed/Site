@@ -22,17 +22,12 @@ interface Props {
 const { entry, headings = [], type = 'projects' } = Astro.props;
 const { data } = entry;
 const h2Headings = headings.filter((h) => h.depth === 2);
-const related = (await getCollection('writing', ({data: d}) => !d.draft && !d.sample))
+const posts = await getCollection('writing', ({data: d}) => !d.draft && !d.sample);
+const publishedTopics = new Set(posts.flatMap(p => p.data.tags.map(slugifyTag)));
+const related = posts
   .filter(p => p.data.tags.some((tag: string) => data.tags.includes(tag)))
   .slice(0, 2);
 
-const statusNotes: Record<string, string> = {
-  'Design & Sizing Study': 'Exploring the geometry, aerodynamic balance, and sizing trade-offs.',
-  'Experimental Verification': 'Comparing physical airfoil wind-tunnel measurements against 2D potential theory.',
-  'System Architecture': 'Building and testing a reproducible local Fedora ostree deployment.',
-  'Prototype / CLI Tool': 'Initial functional implementation with automated testing.',
-  'In Development': 'Active implementation with automated CI, integration tests, and packaging.',
-};
 ---
 
 <Base
@@ -50,60 +45,26 @@ const statusNotes: Record<string, string> = {
   <div class="shell article-shell">
     <div class="monograph-nav-bar">
       <a class="back-link" href={url(`${type}/`)}>
-        <BackArrow /> Back to {type === 'writing' ? 'Field Notes' : 'Monographs & Investigations'}
+        <BackArrow /> Back to {type === 'writing' ? 'Writing' : 'Projects'}
       </a>
-      <div class="doc-code">
-        DOC // {entry.id.toUpperCase()}
-      </div>
+      <span class="small-label">{dateLabel(data.date)} · {readingMinutes(entry.body)} min read</span>
     </div>
-
-    <!-- Engineering Report Document Header -->
     <header class="monograph-header">
-      <div class="monograph-doc-banner">
+      <div>
         <div class="banner-left">
-          <span class="classification-badge">ENGINEERING RESEARCH MONOGRAPH</span>
-          <span class="report-num">REF: {entry.id.replace(/-/g, '_').toUpperCase()}</span>
+          <span class="small-label">{data.category || data.tags[0]}</span>
+          {data.status && <StatusBadge status={data.status} />}
         </div>
-        <div class="banner-right">
-          <span class="monograph-date">{dateLabel(data.date)}</span>
-          {data.status && <StatusBadge status={data.status} size="compact" />}
-        </div>
-      </div>
-
-      <h1 class="monograph-title">{data.title}</h1>
-
-      <!-- Framed Scientific Abstract Box -->
-      <div class="monograph-abstract-box">
-        <div class="abstract-label">
-          <span>§ ABSTRACT // SCOPE OF INVESTIGATION</span>
-        </div>
+        <h1 class="monograph-title">{data.title}</h1>
         <p class="abstract-text">{data.description}</p>
+        {data.statusDescription && <p class="status-description">{data.statusDescription}</p>}
         <div class="abstract-keywords">
-          <span class="keywords-label">KEYWORDS:</span>
-          {data.tags.map((tag: string) => <a href={url(`writing/tags/${slugifyTag(tag)}/`)} class="keyword-tag">{tag}</a>)}
+          {data.tags.map((tag: string) => publishedTopics.has(slugifyTag(tag))
+            ? <a href={url(`writing/tags/${slugifyTag(tag)}/`)} class="keyword-tag">{tag}</a>
+            : <span class="keyword-tag">{tag}</span>)}
         </div>
       </div>
-
-      <!-- Technical Metadata Spec Grid -->
-      <div class="monograph-meta-grid">
-        <div class="meta-cell">
-          <span class="meta-label">INVESTIGATOR</span>
-          <span class="meta-val">Vansh Datta</span>
-        </div>
-        <div class="meta-cell">
-          <span class="meta-label">AFFILIATION</span>
-          <span class="meta-val">Hofstra Mechanical &amp; Aerospace</span>
-        </div>
-        <div class="meta-cell">
-          <span class="meta-label">DISCIPLINE</span>
-          <span class="meta-val">{data.category || 'Aerospace Engineering'}</span>
-        </div>
-        <div class="meta-cell">
-          <span class="meta-label">STATUS</span>
-          <span class="meta-val">{data.status || 'Active Iteration'}</span>
-        </div>
-      </div>
-
+      {data.drawing && <TechnicalPlate kind={data.drawing} />}
       {
         data.sample && (
           <div class="notice">
@@ -114,9 +75,6 @@ const statusNotes: Record<string, string> = {
     </header>
 
     {data.engineering && <EngineeringBrief brief={data.engineering} />}
-    {data.drawing && <details class="project-drawing-detail"><summary>Open the project drawing <span>Illustrative schematic</span></summary><TechnicalPlate kind={data.drawing} /></details>}
-    <aside class="project-state-context"><strong>{data.status}</strong><p>{data.statusDescription || (entry.id === 'aerospace-simulation-roadmap' ? 'Python baseline executed; independent solver reproduction and stress convergence checks in progress.' : (statusNotes[data.status] || 'See the notes below for the current scope.'))}</p><span class="small-label">{readingMinutes(entry.body)} min read · Published {dateLabel(data.date)}</span></aside>
-
     <div class="article-grid">
       <article class="prose monograph-prose" id="monograph-article-body" data-pagefind-body>
         <slot />
@@ -126,11 +84,10 @@ const statusNotes: Record<string, string> = {
         h2Headings.length > 0 && (
           <aside class="toc monograph-toc" aria-label="Table of contents">
             <div class="toc-header">
-              <span class="toc-eyebrow">§ OUTLINE</span>
+              <span class="toc-eyebrow">Outline</span>
               <span class="toc-progress-val" id="toc-progress-text">0% read</span>
             </div>
             <nav class="toc-nav" aria-label="Project sections" id="project-toc-nav">
-              <span class="toc-indicator" aria-hidden="true" />
               {h2Headings.map((h, i) => (
                 <a href={`#${h.slug}`} class="toc-link" data-index={i}>
                   <span class="toc-num">{String(i + 1).padStart(2, '0')}.</span>
@@ -160,14 +117,14 @@ const statusNotes: Record<string, string> = {
             aria-expanded="false"
             aria-controls="mobile-toc-drawer"
           >
-            <span class="toc-badge">§</span>
+            <span class="toc-badge">Outline</span>
             <span class="mobile-toc-current" id="mobile-toc-label">{h2Headings[0]?.text || 'Outline'}</span>
             <span class="mobile-toc-pct" id="mobile-toc-pct">0%</span>
             <span class="mobile-toc-arrow" aria-hidden="true">▾</span>
           </button>
           <div class="mobile-toc-drawer" id="mobile-toc-drawer" hidden>
             <div class="mobile-toc-drawer-head">
-              <span>PROJECT MONOGRAPH OUTLINE</span>
+              <span>Project outline</span>
               <button type="button" class="mobile-toc-close" id="mobile-toc-close" aria-label="Close outline">✕</button>
             </div>
             <nav class="mobile-toc-nav">
@@ -234,154 +191,36 @@ const statusNotes: Record<string, string> = {
     border-bottom: 1px solid var(--border);
   }
 
-  .doc-code {
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 1px;
-    color: var(--muted);
-  }
 
   .monograph-header {
-    margin-bottom: 40px;
+    display:grid;
+    grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);
+    align-items:center;
+    gap:clamp(2rem,4vw,4rem);
+    margin:3rem 0;
   }
-
-  .monograph-doc-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 10px 14px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    margin-bottom: 20px;
-    font-family: var(--mono);
-    font-size: 9.5px;
+  .banner-left,.abstract-keywords,.monograph-nav-bar {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:.85rem;
   }
-
-  .banner-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    letter-spacing: 0.8px;
+  .banner-left .small-label {color:var(--accent);text-transform:uppercase}
+  .monograph-header .monograph-title {
+    font:400 clamp(2rem,4vw,3.6rem)/1.09 var(--serif-display);
+    margin:1rem 0;
+    letter-spacing:-.04em;
+    text-wrap:balance;
   }
-
-  .classification-badge {
-    color: var(--accent);
-    font-weight: 600;
+  .monograph-header .abstract-text {
+    font:1.08rem/1.65 var(--sans);
+    color:var(--foreground-soft);
+    margin:0 0 1.4rem;
   }
-
-  .report-num {
-    color: var(--muted);
-  }
-
-  .banner-right {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .monograph-date {
-    color: var(--subtle);
-  }
-
-  .monograph-title {
-    font-family: var(--serif-display);
-    font-size: clamp(30px, 4.2vw, 46px);
-    font-weight: 550;
-    line-height: 1.15;
-    letter-spacing: -0.8px;
-    color: var(--foreground);
-    margin: 0 0 24px;
-    text-wrap: balance;
-  }
-
-  /* Framed Abstract */
-  .monograph-abstract-box {
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-left: 3px solid var(--accent);
-    padding: 24px;
-    border-radius: 3px;
-    margin-bottom: 24px;
-  }
-
-  .abstract-label {
-    font-family: var(--mono);
-    font-size: 9.5px;
-    letter-spacing: 1px;
-    color: var(--accent);
-    font-weight: 600;
-    margin-bottom: 10px;
-  }
-
-  .abstract-text {
-    font-family: var(--serif);
-    font-size: 16.5px;
-    line-height: 1.7;
-    color: var(--foreground);
-    margin: 0 0 16px;
-    text-wrap: pretty;
-  }
-
-  .abstract-keywords {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--border);
-  }
-
-  .keywords-label {
-    font-family: var(--mono);
-    font-size: 9px;
-    letter-spacing: 0.8px;
-    color: var(--subtle);
-  }
-
-  .keyword-tag {
-    font-family: var(--mono);
-    font-size: 9px;
-    padding: 2px 7px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    color: var(--muted);
-  }
-
-  /* Technical Metadata Spec Grid */
-  .monograph-meta-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    padding: 14px 18px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    margin-bottom: 28px;
-  }
-
-  .meta-cell {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .meta-label {
-    font-family: var(--mono);
-    font-size: 8.5px;
-    letter-spacing: 0.8px;
-    color: var(--subtle);
-  }
-
-  .meta-val {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--foreground);
-  }
+  .status-description {border-left:2px solid var(--accent);padding-left:1rem;color:var(--muted)}
+  .keyword-tag {font:.8rem/1.8 var(--mono);color:var(--muted)}
+  a.keyword-tag {text-decoration:underline;text-underline-offset:.24em}
+  a.keyword-tag:hover {color:var(--accent)}
 
   /* Headings scroll margin for smooth jump offsets */
   .monograph-prose :global(h2),
@@ -389,18 +228,22 @@ const statusNotes: Record<string, string> = {
     scroll-margin-top: 100px;
   }
 
-  /* Improved Sticky On-This-Page Content Scroller */
+  .article-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 25vw, 20rem);
+    gap: clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+
+  .monograph-prose {max-width:100%}
   .monograph-toc {
     position: sticky;
-    top: 92px;
-    max-height: calc(100vh - 120px);
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 18px 16px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+    top: 5.75rem;
+    max-height: calc(100dvh - 7rem);
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    border-block: 1px solid var(--border-strong);
+    padding-block: 1rem;
   }
 
   .toc-header {
@@ -414,7 +257,7 @@ const statusNotes: Record<string, string> = {
 
   .toc-eyebrow {
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: .8rem;
     letter-spacing: 1px;
     color: var(--muted);
     font-weight: 600;
@@ -422,66 +265,38 @@ const statusNotes: Record<string, string> = {
 
   .toc-progress-val {
     font-family: var(--mono);
-    font-size: 9.5px;
+    font-size: 12px;
     color: var(--accent);
     font-weight: 600;
   }
 
   .toc-nav {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
     overflow-y: auto;
-    padding-right: 4px;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
-    border-left: 2px solid var(--border);
-    padding-left: 10px;
+    padding: 0 .5rem 0 0;
+    border-left: 0;
+    gap: .2rem;
   }
-
-  .toc-link {
-    display: flex;
+  .toc-nav .toc-link, .mobile-toc-link {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
     align-items: baseline;
-    gap: 8px;
-    font-family: var(--sans);
-    font-size: 12.5px;
-    line-height: 1.45;
+    padding: .55rem .7rem;
+    border-left: 2px solid var(--border);
+    font: .875rem/1.45 var(--sans);
     color: var(--muted);
-    padding: 6px 8px;
-    border-radius: 4px;
-    text-decoration: none;
-    transition: all 0.15s ease;
+    text-align:left;
+    overflow-wrap:anywhere;
   }
-
-  .toc-link:hover {
-    color: var(--foreground);
-    background: var(--hover);
-  }
-
-  .toc-link[aria-current='location'] {
-    color: var(--accent);
-    background: var(--accent-soft);
-    font-weight: 550;
-  }
-
-  .toc-num {
-    font-family: var(--mono);
-    font-size: 10px;
-    color: var(--subtle);
-    flex-shrink: 0;
-  }
-
-  .toc-link[aria-current='location'] .toc-num {
-    color: var(--accent);
-  }
-
-  .toc-indicator {
-    position: absolute;
-    left: -2px;
-    width: 2px;
-    background: var(--accent);
-    transition: transform 0.16s ease, height 0.16s ease;
-    border-radius: 1px;
+  .toc-num {font: .75rem var(--mono)}
+  .toc-link:focus-visible, .mobile-toc-link:focus-visible {outline-offset:-3px}
+  .toc-nav .toc-link:hover, .mobile-toc-link:hover {background:var(--hover);color:var(--foreground)}
+  .toc-nav .toc-link[aria-current], .mobile-toc-link[aria-current] {
+    background:var(--accent-soft);
+    color:var(--accent);
+    border-color:currentColor;
+    font-weight:550;
   }
 
   .toc-actions {
@@ -497,7 +312,7 @@ const statusNotes: Record<string, string> = {
     justify-content: center;
     gap: 6px;
     font-family: var(--mono);
-    font-size: 9.5px;
+    font-size: 12px;
     color: var(--muted);
     background: transparent;
     border: 1px solid var(--border);
@@ -517,12 +332,12 @@ const statusNotes: Record<string, string> = {
   .mobile-toc-bar {
     display: none;
     position: fixed;
-    bottom: 24px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     z-index: 50;
     width: calc(100% - 36px);
-    max-width: 420px;
+    max-width: 34rem;
   }
 
   .mobile-toc-toggle {
@@ -562,7 +377,7 @@ const statusNotes: Record<string, string> = {
 
   .mobile-toc-pct {
     font-family: var(--mono);
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
   }
 
@@ -576,8 +391,9 @@ const statusNotes: Record<string, string> = {
     border-radius: 12px;
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
     padding: 16px;
-    max-height: 55vh;
-    overflow-y: auto;
+    max-height: min(32rem, 65dvh, calc(100dvh - 6rem));
+    display: flex;
+    flex-direction: column;
   }
 
   .mobile-toc-drawer-head {
@@ -588,7 +404,7 @@ const statusNotes: Record<string, string> = {
     border-bottom: 1px dashed var(--border);
     margin-bottom: 10px;
     font-family: var(--mono);
-    font-size: 9.5px;
+    font-size: 12px;
     color: var(--muted);
     letter-spacing: 0.8px;
   }
@@ -599,31 +415,15 @@ const statusNotes: Record<string, string> = {
     font-size: 14px;
     color: var(--muted);
     cursor: pointer;
-    padding: 4px 8px;
+    width: 36px; min-height:36px;
   }
 
   .mobile-toc-nav {
+    overflow-y:auto;
+    overscroll-behavior:contain;
     display: flex;
     flex-direction: column;
     gap: 4px;
-  }
-
-  .mobile-toc-link {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: 6px;
-    font-size: 13px;
-    color: var(--muted);
-    text-decoration: none;
-    transition: all 0.14s ease;
-  }
-
-  .mobile-toc-link[aria-current='location'] {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 550;
   }
 
   .monograph-comments-container {
@@ -659,7 +459,7 @@ const statusNotes: Record<string, string> = {
 
   .end-plate-status {
     font-family: var(--mono);
-    font-size: 9.5px;
+    font-size: 12px;
     letter-spacing: 1px;
     color: var(--accent);
     font-weight: 600;
@@ -673,7 +473,9 @@ const statusNotes: Record<string, string> = {
     margin: 0;
   }
 
-  @media (max-width: 992px) {
+  @media (max-width: 62rem), (max-height: 30rem) {
+    .article-grid {grid-template-columns:minmax(0,1fr)}
+    .monograph-prose {width:100%;max-width:46rem;margin-inline:auto}
     .monograph-toc {
       display: none;
     }
@@ -683,13 +485,7 @@ const statusNotes: Record<string, string> = {
   }
 
   @media (max-width: 860px) {
-    .monograph-meta-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .monograph-doc-banner {
-      flex-direction: column;
-      align-items: flex-start;
-    }
+    .monograph-header {grid-template-columns:minmax(0,1fr);margin-block:2rem}
   }
 </style>
 
@@ -710,8 +506,6 @@ const statusNotes: Record<string, string> = {
 
   if (article) {
     const desktopLinks = tocNav ? [...tocNav.querySelectorAll<HTMLAnchorElement>('.toc-link')] : [];
-    const indicator = tocNav ? tocNav.querySelector<HTMLElement>('.toc-indicator') : null;
-    
     // Find headings referenced by TOC
     const allLinks = desktopLinks.length > 0 ? desktopLinks : mobileLinks;
     const headings = allLinks
@@ -726,22 +520,18 @@ const statusNotes: Record<string, string> = {
       activeIndex = index;
 
       // Update Desktop TOC
-      if (desktopLinks.length > 0 && indicator) {
+      if (desktopLinks.length > 0 && tocNav) {
         desktopLinks.forEach((link, linkIndex) => {
           if (linkIndex === index) link.setAttribute('aria-current', 'location');
           else link.removeAttribute('aria-current');
         });
         const currentLink = desktopLinks[index];
-        indicator.style.transform = `translateY(${currentLink.offsetTop}px)`;
-        indicator.style.height = `${currentLink.offsetHeight}px`;
-
-        // Keep active TOC link within visible TOC scroll boundary
-        if (tocNav) {
-          const navRect = tocNav.getBoundingClientRect();
-          const linkRect = currentLink.getBoundingClientRect();
-          if (linkRect.bottom > navRect.bottom || linkRect.top < navRect.top) {
-            currentLink.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-          }
+        // Scroll only the outline so the document never jumps as a section changes.
+        if (tocNav.clientHeight && !tocNav.contains(document.activeElement)) {
+          const top = currentLink.offsetTop;
+          const bottom = top + currentLink.offsetHeight;
+          if (top < tocNav.scrollTop) tocNav.scrollTop = top;
+          else if (bottom > tocNav.scrollTop + tocNav.clientHeight) tocNav.scrollTop = bottom - tocNav.clientHeight;
         }
       }
 
@@ -752,7 +542,7 @@ const statusNotes: Record<string, string> = {
       });
 
       if (mobileLabel && headings[index]) {
-        mobileLabel.textContent = `0${index + 1}. ${headings[index].textContent?.trim() || ''}`;
+        mobileLabel.textContent = `${String(index + 1).padStart(2, '0')}. ${headings[index].textContent?.trim() || ''}`;
       }
     };
 
@@ -790,7 +580,12 @@ const statusNotes: Record<string, string> = {
     };
 
     window.addEventListener('scroll', requestSync, { passive: true });
-    window.addEventListener('resize', requestSync);
+    const compact = matchMedia('(max-width: 62rem), (max-height: 30rem)');
+    compact.addEventListener('change', () => {
+      if (mobileDrawer) mobileDrawer.hidden = true;
+      mobileToggle?.setAttribute('aria-expanded', 'false');
+    });
+    window.addEventListener('resize', () => { activeIndex = -1; requestSync(); });
     updateScrollProgress();
 
     // Smooth navigation click handlers
@@ -800,7 +595,9 @@ const statusNotes: Record<string, string> = {
         const targetId = decodeURIComponent(link.hash.slice(1));
         const targetEl = document.getElementById(targetId);
         if (targetEl) {
-          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          targetEl.tabIndex = -1;
+          targetEl.focus({ preventScroll: true });
+          targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
           history.pushState(null, '', link.hash);
         }
         if (mobileDrawer) {
@@ -815,7 +612,8 @@ const statusNotes: Record<string, string> = {
 
     // Top button
     topBtn?.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('main')?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     });
 
     // Mobile drawer toggle
@@ -824,9 +622,23 @@ const statusNotes: Record<string, string> = {
       const isHidden = mobileDrawer.hidden;
       mobileDrawer.hidden = !isHidden;
       mobileToggle.setAttribute('aria-expanded', String(isHidden));
+      if (isHidden) {
+        const current = mobileLinks[activeIndex];
+        if (current?.parentElement) current.parentElement.scrollTop = current.offsetTop - mobileDrawer.clientHeight / 2;
+      }
     });
 
+    mobileToggle?.parentElement?.addEventListener('focusout', event => {
+      if (event.relatedTarget instanceof Node && !mobileToggle.parentElement?.contains(event.relatedTarget)) {
+        if (mobileDrawer) mobileDrawer.hidden = true;
+        mobileToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    mobileToggle?.parentElement?.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !mobileDrawer?.hidden) mobileClose?.click();
+    });
     mobileClose?.addEventListener('click', () => {
+      mobileToggle?.focus();
       if (mobileDrawer) {
         mobileDrawer.hidden = true;
         mobileToggle?.setAttribute('aria-expanded', 'false');

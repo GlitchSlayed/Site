@@ -38,7 +38,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   const rawValue = dynamicValue !== undefined ? dynamicValue : staticValue;
 
   // Format value display
-  let formattedValue = '—';
+  let formattedValue = 'N/A';
   let numericValue: number | null = null;
 
   if (typeof rawValue === 'number' && Number.isFinite(rawValue)) {

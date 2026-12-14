@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useId } from 'react';
 import type { Camera } from 'three';
-import { getColormapRGB, type ColormapName } from '../../../lib/engineering/colormaps';
+import { COLORMAP_STOPS, getColormapRGB, type ColormapName } from '../../../lib/engineering/colormaps';
 import { loadCadOrMeshAsset, disposeObject, type LoadedCadModel, type FeaSurfaceDataset } from '../../../lib/engineering/cadLoader';
 
 export type LoadCaseId = 'lc1' | 'lc2' | 'lc3';
@@ -108,7 +108,7 @@ function getBaseUrl(): string {
   if (typeof window !== 'undefined') {
     return window.location.pathname.startsWith('/Site') ? '/Site' : '';
   }
-  return '';
+  return import.meta.env.BASE_URL.replace(/\/$/, '');
 }
 
 // In-memory caches for fetched datasets across toggles
@@ -154,12 +154,19 @@ export function BracketStressExplorer({
   } | null>(null);
 
   const telemetry = getTelemetry(loadCase, radius);
+  const [surface, setSurface] = useState<FeaSurfaceDataset | null>(null);
+  const results = surface?.id === radius ? surface.loads[loadCase] : undefined;
+  const settings = { loadCase, deformationScale, colormap, showWireframe, showVectors, showGhost,
+    isClippingActive, clipAxis, clipOffset, clipInverted };
+  const latest = useRef(settings);
 
   const resetCameraRef = useRef<(() => void) | null>(null);
   const setCameraPresetRef = useRef<((preset: CameraPreset) => void) | null>(null);
   const updateSceneRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    latest.current = settings;
+    setProbeInfo(null);
     updateSceneRef.current?.();
   }, [loadCase, radius, viewMode, deformationScale, colormap, showWireframe, showVectors, showGhost, isClippingActive, clipAxis, clipOffset, clipInverted]);
 
@@ -168,6 +175,8 @@ export function BracketStressExplorer({
     if (!host) return;
 
     let disposed = false;
+    let revision = 0;
+    let initializing = false;
     let visible = false;
     let frame = 0;
     let renderer: import('three').WebGLRenderer | undefined;
@@ -223,7 +232,7 @@ export function BracketStressExplorer({
         // Cameras Setup
         const aspect = host.clientWidth / (host.clientHeight || 1);
         perspCamera = new three.PerspectiveCamera(38, aspect, 1, 3000);
-        perspCamera.position.set(115, 95, 125);
+        perspCamera.position.set(135, 111, 145);
 
         const frustumSize = 135;
         orthoCamera = new three.OrthographicCamera(
@@ -250,9 +259,11 @@ export function BracketStressExplorer({
         host.replaceChildren(renderer.domElement);
 
         controls = new OrbitControls(activeCamera, renderer.domElement);
-        controls.enableDamping = true;
+        controls.enableDamping = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        renderer.domElement.setAttribute('role','img');
+        renderer.domElement.setAttribute('aria-label','Single-lug bracket with a four-hole base. Use the view buttons to change orientation.');
         controls.dampingFactor = 0.08;
-        controls.target.set(0, 33, 0); // Center around upright web middle
+        controls.target.set(0, 26, 0); // Center around upright web middle
 
         // Lighting Rig
         const ambient = new three.AmbientLight(0xffffff, 0.85);
@@ -287,9 +298,9 @@ export function BracketStressExplorer({
         const updateTheme = () => {
           if (!scene) return;
           const isDark = document.documentElement.dataset.theme !== 'light';
-          scene.background = new three.Color(isDark ? 0x13171d : 0xf6f7f9);
+          scene.background = new three.Color(isDark ? 0x201f1b : 0xf3eddd);
           floorGrid.material = new three.LineBasicMaterial({
-            color: isDark ? 0x3d4754 : 0xc7d1da,
+            color: isDark ? 0x565144 : 0xc4bba5,
             transparent: true,
             opacity: 0.65,
           });
@@ -299,6 +310,8 @@ export function BracketStressExplorer({
         themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
         currentGroup = new three.Group();
+        // STEP and FEA use Z up. The world grid and orbit camera use Y up.
+        currentGroup.rotation.x = -Math.PI / 2;
         scene.add(currentGroup);
 
         // Preload function for STEP models
@@ -328,6 +341,10 @@ export function BracketStressExplorer({
         // Build / Update the Active 3D Scene
         async function rebuildScene() {
           if (!currentGroup || disposed) return;
+          const {loadCase, deformationScale, colormap, showWireframe, showVectors, showGhost,
+            isClippingActive, clipAxis, clipOffset, clipInverted} = latest.current;
+          const telemetry = getTelemetry(loadCase, radius);
+          const request = ++revision;
 
           setStatus('loading');
           setStatusMsg(viewMode === 'cad' ? `Loading exact STEP CAD model (bracket_${radius}.step)…` : `Loading solved FEA mesh (bracket_${radius}_fea.json)…`);
@@ -347,6 +364,7 @@ export function BracketStressExplorer({
                 clipAxis === 'y' ? 1 : 0,
                 clipAxis === 'z' ? 1 : 0
               );
+              normal.applyQuaternion(currentGroup.quaternion);
               if (clipInverted) normal.negate();
               clipPlane.normal.copy(normal);
               clipPlane.constant = clipInverted ? clipOffset : -clipOffset;
@@ -372,7 +390,7 @@ export function BracketStressExplorer({
                 edgeColor: 0x182430,
               });
 
-              if (disposed) {
+              if (disposed || request !== revision) {
                 loaded.dispose();
                 return;
               }
@@ -385,7 +403,9 @@ export function BracketStressExplorer({
             // =========================================================
             else {
               const dataset = await loadFeaDataset(radius);
-              const caseData = dataset.loads[loadCase] || dataset.loads.lc1;
+              if (disposed || request !== revision) return;
+              setSurface(dataset);
+              const caseData = dataset.loads[loadCase];
 
               const numNodes = dataset.numNodes;
               const positions = new Float32Array(dataset.positions);
@@ -400,6 +420,7 @@ export function BracketStressExplorer({
               const maxStress = telemetry.maxStressScale;
               const maxDisp = telemetry.maxDispScale;
 
+              const color = new three.Color();
               for (let i = 0; i < numNodes; i++) {
                 const x0 = positions[i * 3];
                 const y0 = positions[i * 3 + 1];
@@ -413,23 +434,12 @@ export function BracketStressExplorer({
                 deformedPositions[i * 3 + 1] = y0 + uy * scale;
                 deformedPositions[i * 3 + 2] = z0 + uz * scale;
 
-                // Color interpolation
-                if (viewMode === 'displacement') {
-                  const dispMag = Math.hypot(ux, uy, uz);
-                  const t = Math.min(Math.max(dispMag / (maxDisp + 1e-9), 0), 1);
-                  const rgb = getColormapRGB(t, colormap);
-                  vertexColors[i * 3] = rgb.r / 255;
-                  vertexColors[i * 3 + 1] = rgb.g / 255;
-                  vertexColors[i * 3 + 2] = rgb.b / 255;
-                } else {
-                  // Stress mode
-                  const s = stresses[i];
-                  const t = Math.min(Math.max(s / (maxStress + 1e-9), 0), 1);
-                  const rgb = getColormapRGB(t, colormap);
-                  vertexColors[i * 3] = rgb.r / 255;
-                  vertexColors[i * 3 + 1] = rgb.g / 255;
-                  vertexColors[i * 3 + 2] = rgb.b / 255;
-                }
+                const ratio = viewMode === 'displacement'
+                  ? Math.hypot(ux, uy, uz) / maxDisp
+                  : stresses[i] / maxStress;
+                const rgb = getColormapRGB(Math.min(Math.max(ratio, 0), 1), colormap);
+                color.setRGB(rgb.r / 255, rgb.g / 255, rgb.b / 255, three.SRGBColorSpace)
+                  .toArray(vertexColors, i * 3);
               }
 
               // Build deformed surface mesh
@@ -439,14 +449,13 @@ export function BracketStressExplorer({
               geom.setIndex(dataset.triangles);
               geom.computeVertexNormals();
 
-              const mat = new three.MeshStandardMaterial({
+              const mat = new three.MeshBasicMaterial({
                 vertexColors: true,
-                metalness: 0.18,
-                roughness: 0.42,
                 wireframe: showWireframe,
                 side: three.DoubleSide,
               });
               const mesh = new three.Mesh(geom, mat);
+              mesh.userData.surface = true;
               currentGroup.add(mesh);
 
               // Feature edge lines (if provided)
@@ -494,8 +503,8 @@ export function BracketStressExplorer({
                   const coneGeom = new three.ConeGeometry(2.4, 4.5, 12);
                   const coneMat = new three.MeshBasicMaterial({ color: 0x22c55e }); // green
                   const cone = new three.Mesh(coneGeom, coneMat);
-                  cone.position.set(bx, -2.5, by); // point up at base hole
-                  cone.rotation.x = Math.PI;
+                  cone.position.set(bx, by, -2.5); // point up at base hole
+                  cone.rotation.x = Math.PI / 2;
                   currentGroup?.add(cone);
                 });
 
@@ -504,8 +513,8 @@ export function BracketStressExplorer({
                 // LC1 / LC3: 2000 N / 3000 N downward along -Z
                 if (loadCase === 'lc1' || loadCase === 'lc3') {
                   const arrowLength = loadCase === 'lc3' ? 26 : 20;
-                  const arrowDir = new three.Vector3(0, -1, 0); // pointing down
-                  const arrowOrigin = new three.Vector3(0, 48 + arrowLength, 0);
+                  const arrowDir = new three.Vector3(0, 0, -1); // pointing down
+                  const arrowOrigin = new three.Vector3(0, 0, 48 + arrowLength);
                   const arrowColor = 0xe11d48; // crimson red
                   const arrowHelper = new three.ArrowHelper(arrowDir, arrowOrigin, arrowLength, arrowColor, 5, 3.5);
                   currentGroup.add(arrowHelper);
@@ -513,8 +522,8 @@ export function BracketStressExplorer({
                 // LC2: 500 N sideways out-of-plane along +Y (or pin axis)
                 else if (loadCase === 'lc2') {
                   const arrowLength = 22;
-                  const arrowDir = new three.Vector3(0, 0, 1); // pointing out-of-plane
-                  const arrowOrigin = new three.Vector3(0, 48, -arrowLength - 4);
+                  const arrowDir = new three.Vector3(0, 1, 0); // pointing out-of-plane
+                  const arrowOrigin = new three.Vector3(0, -arrowLength - 4, 48);
                   const arrowColor = 0xf59e0b; // amber
                   const arrowHelper = new three.ArrowHelper(arrowDir, arrowOrigin, arrowLength, arrowColor, 5, 3.5);
                   currentGroup.add(arrowHelper);
@@ -524,6 +533,7 @@ export function BracketStressExplorer({
 
             setStatus('ready');
           } catch (err) {
+            if (disposed || request !== revision) return;
             console.error('Failed to rebuild BracketStressExplorer scene:', err);
             setStatus('error');
             setStatusMsg(err instanceof Error ? err.message : 'Error rendering 3D model.');
@@ -532,12 +542,18 @@ export function BracketStressExplorer({
 
         updateSceneRef.current = rebuildScene;
         await rebuildScene();
+        if (disposed) return;
 
         // Fit Camera Handler
         resetCameraRef.current = () => {
           if (!activeCamera || !controls) return;
-          activeCamera.position.set(115, 95, 125);
-          controls.target.set(0, 33, 0);
+          if (perspCamera && orthoCamera) {
+            perspCamera.zoom = orthoCamera.zoom = 1;
+            perspCamera.updateProjectionMatrix();
+            orthoCamera.updateProjectionMatrix();
+          }
+          activeCamera.position.set(135, 111, 145);
+          controls.target.set(0, 26, 0);
           controls.update();
         };
 
@@ -545,18 +561,18 @@ export function BracketStressExplorer({
           if (!activeCamera || !controls) return;
           const dist = 160;
           if (preset === 'iso') {
-            activeCamera.position.set(115, 95, 125);
+            activeCamera.position.set(135, 111, 145);
           } else if (preset === 'front') {
             // Front view: Looking at wide web face (X-Z plane)
-            activeCamera.position.set(0, 33, dist);
+            activeCamera.position.set(0, 26, dist);
           } else if (preset === 'side') {
             // Side view: Looking at narrow web edge along pin axis
-            activeCamera.position.set(dist, 33, 0);
+            activeCamera.position.set(dist, 26, 0);
           } else if (preset === 'top') {
             // Top view: Looking down onto base plate
-            activeCamera.position.set(0, dist + 33, 0.001);
+            activeCamera.position.set(0, dist + 26, 0.001);
           }
-          controls.target.set(0, 33, 0);
+          controls.target.set(0, 26, 0);
           controls.update();
         };
 
@@ -571,18 +587,24 @@ export function BracketStressExplorer({
           mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
           raycaster.setFromCamera(mouse, activeCamera);
-          const intersects = raycaster.intersectObjects(currentGroup.children, true);
+          const intersects = raycaster.intersectObjects(currentGroup.children, true).filter(hit =>
+            (viewMode === 'cad' || hit.object.userData.surface) &&
+            renderer!.clippingPlanes.every(plane => plane.distanceToPoint(hit.point) >= 0));
 
           if (intersects.length > 0 && intersects[0].point) {
             const hit = intersects[0];
-            const pt = hit.point;
+            const pt = currentGroup.worldToLocal(hit.point.clone());
 
             // In FEA mode, lookup nearest node stress & displacement
             if (viewMode !== 'cad' && hit.faceIndex !== undefined && hit.faceIndex !== null) {
               const dataset = feaDatasetsCache.get(radius);
-              const caseData = dataset?.loads[loadCase];
+              const caseData = dataset?.loads[latest.current.loadCase];
               if (dataset && caseData && hit.faceIndex * 3 < dataset.triangles.length) {
-                const n0 = dataset.triangles[hit.faceIndex * 3];
+                const vertices = dataset.triangles.slice(hit.faceIndex * 3, hit.faceIndex * 3 + 3);
+                const pos = (hit.object as import('three').Mesh).geometry.getAttribute('position');
+                const distance = (i: number) => new three.Vector3().fromBufferAttribute(pos, i).distanceToSquared(pt);
+                const n0 = vertices.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+                pt.fromArray(dataset.positions, n0 * 3);
                 const stress = caseData.nodalStress[n0];
                 const ux = caseData.displacements[n0 * 3];
                 const uy = caseData.displacements[n0 * 3 + 1];
@@ -608,6 +630,7 @@ export function BracketStressExplorer({
         };
 
         renderer.domElement.addEventListener('pointermove', onPointerMove);
+        renderer.domElement.addEventListener('pointerleave', () => setProbeInfo(null));
 
         // Window resize
         const updateSize = () => {
@@ -618,9 +641,10 @@ export function BracketStressExplorer({
 
           const newAspect = w / h;
           perspCamera.aspect = newAspect;
+          perspCamera.fov = 2 * Math.atan(Math.tan(19 * Math.PI / 180) / Math.min(1, newAspect)) * 180 / Math.PI;
           perspCamera.updateProjectionMatrix();
 
-          const fSize = 135;
+          const fSize = 145 / Math.min(1, newAspect);
           orthoCamera.left = (-fSize * newAspect) / 2;
           orthoCamera.right = (fSize * newAspect) / 2;
           orthoCamera.top = fSize / 2;
@@ -630,10 +654,11 @@ export function BracketStressExplorer({
           renderer.setSize(w, h);
         };
 
+        updateSize();
         resizeObserver = new ResizeObserver(updateSize);
         resizeObserver.observe(host);
 
-        render();
+        syncVisibility();
       } catch (err) {
         console.error('Bracket 3D viewer failed to load:', err);
         setStatus('error');
@@ -643,15 +668,19 @@ export function BracketStressExplorer({
 
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !renderer) {
+      if (visible && !renderer && !initializing) {
+        initializing = true;
         void init();
       }
       syncVisibility();
     });
     intersection.observe(host);
+    document.addEventListener('visibilitychange', syncVisibility);
 
     return () => {
       disposed = true;
+      document.removeEventListener('visibilitychange', syncVisibility);
+      updateSceneRef.current = resetCameraRef.current = setCameraPresetRef.current = null;
       stop();
       intersection.disconnect();
       resizeObserver?.disconnect();
@@ -685,9 +714,7 @@ export function BracketStressExplorer({
       className={`bracket-explorer eng-viewer ${className}`}
       aria-label="Aerospace Mounting Bracket 3D CAD & FEA Explorer"
     >
-      {/* 3D Canvas Viewport */}
-      <div className="bracket-explorer-canvas-wrap" style={{ height }}>
-        <div ref={canvasHostRef} className="eng-viewer-canvas" />
+
 
         {/* Viewport Top Toolbar */}
         <div className="eng-viewer-toolbar bracket-explorer-top-bar">
@@ -765,6 +792,7 @@ export function BracketStressExplorer({
           <button
             type="button"
             onClick={() => setIsClippingActive(c => !c)}
+            aria-pressed={isClippingActive}
             className={isClippingActive ? 'active' : ''}
             title="Toggle Internal Cross-Section Slicer"
           >
@@ -778,7 +806,7 @@ export function BracketStressExplorer({
 
         {/* Section Cut Slicer Drawer */}
         {isClippingActive && (
-          <div className="eng-viewer-slicer-card" aria-label="Section Cut Controls">
+          <div className="eng-viewer-slicer-card" role="group" aria-label="Section Cut Controls">
             <div className="eng-slicer-header">
               <span>Section Axis:</span>
               <div className="eng-slicer-axis-btns">
@@ -786,8 +814,9 @@ export function BracketStressExplorer({
                   <button
                     key={ax}
                     type="button"
+                    aria-pressed={clipAxis === ax}
                     className={clipAxis === ax ? 'active' : ''}
-                    onClick={() => setClipAxis(ax)}
+                    onClick={() => { setClipAxis(ax); setClipOffset(ax === "z" ? 33 : 0); }}
                   >
                     {ax.toUpperCase()}
                   </button>
@@ -796,6 +825,7 @@ export function BracketStressExplorer({
               <button
                 type="button"
                 className={`eng-slicer-invert-btn ${clipInverted ? 'active' : ''}`}
+                aria-pressed={clipInverted}
                 onClick={() => setClipInverted(i => !i)}
                 title="Invert Section Direction"
               >
@@ -804,8 +834,10 @@ export function BracketStressExplorer({
             </div>
             <input
               type="range"
-              min={-55}
-              max={55}
+              aria-label={`Section position on ${clipAxis.toUpperCase()} axis`}
+              aria-valuetext={`${clipOffset} mm`}
+              min={clipAxis === 'z' ? 0 : clipAxis === 'y' ? -30 : -50}
+              max={clipAxis === 'z' ? 66 : clipAxis === 'y' ? 30 : 50}
               step={1}
               value={clipOffset}
               onChange={e => setClipOffset(Number(e.target.value))}
@@ -814,9 +846,11 @@ export function BracketStressExplorer({
           </div>
         )}
 
+      <div className="bracket-explorer-canvas-wrap" style={{ height }}>
+        <div ref={canvasHostRef} className="eng-viewer-canvas" />
         {/* Interactive Surface Raycast Probe Badge */}
         {probeInfo && (
-          <div className="eng-viewer-coord-badge bracket-probe-badge" aria-label="Surface Inspection Probe">
+          <div className="eng-viewer-coord-badge bracket-probe-badge" role="group" aria-label="Surface Inspection Probe">
             <div className="bracket-probe-row">
               <span className="probe-label">Coord:</span>
               <span className="probe-val">({probeInfo.coord[0]}, {probeInfo.coord[1]}, {probeInfo.coord[2]}) mm</span>
@@ -836,39 +870,6 @@ export function BracketStressExplorer({
           </div>
         )}
 
-        {/* Dynamic Colorbar Legend */}
-        {viewMode !== 'cad' && (
-          <div className="bracket-explorer-colorbar-card" aria-label="Colorbar scale">
-            <div className="bracket-explorer-colorbar-title">
-              {viewMode === 'stress' ? 'von Mises Stress (MPa)' : 'Displacement (mm)'}
-            </div>
-            <div
-              className={`bracket-explorer-colorbar-gradient colormap-${colormap}`}
-              style={{
-                background:
-                  colormap === 'turbo'
-                    ? 'linear-gradient(to right, #30123b, #4686fb, #1ae4b6, #a4fc3c, #fbb938, #e35917, #7a0403)'
-                    : colormap === 'inferno'
-                    ? 'linear-gradient(to right, #000004, #3b0f70, #8c2981, #de4968, #fe9f6d, #fcfdbf)'
-                    : 'linear-gradient(to right, #440154, #482878, #3e4a89, #31688e, #26828e, #1f9e89, #35b779, #6ece58, #b5de2b, #fde725)',
-              }}
-            />
-            <div className="bracket-explorer-colorbar-labels">
-              <span>0.0</span>
-              <span>
-                {viewMode === 'stress'
-                  ? `${Math.round(telemetry.maxStressScale / 2)}`
-                  : `${(telemetry.maxDispScale / 2).toFixed(3)}`}
-              </span>
-              <span>
-                {viewMode === 'stress'
-                  ? `${Math.round(telemetry.maxStressScale)}`
-                  : `${telemetry.maxDispScale.toFixed(3)}`}
-              </span>
-            </div>
-          </div>
-        )}
-
         {status === 'loading' && (
           <div className="eng-viewer-status" role="status">
             {statusMsg}
@@ -880,6 +881,35 @@ export function BracketStressExplorer({
           </div>
         )}
       </div>
+        {/* Dynamic Colorbar Legend */}
+        {viewMode !== 'cad' && (
+          <div className="bracket-explorer-colorbar-card" role="group" aria-label="Colorbar scale">
+            <div className="bracket-explorer-colorbar-title">
+              {viewMode === 'stress' ? 'von Mises Stress (MPa)' : 'Displacement (mm)'}
+            </div>
+            <div
+              className={`bracket-explorer-colorbar-gradient colormap-${colormap}`}
+              style={{
+                background: `linear-gradient(to right, ${COLORMAP_STOPS[colormap].map(({r,g,b}) => `rgb(${r},${g},${b})`).join(',')})`,
+              }}
+            />
+            <div className="bracket-explorer-colorbar-labels">
+              <span>0.0</span>
+              <span>
+                {viewMode === 'stress'
+                  ? `${telemetry.maxStressScale / 2}`
+                  : `${(telemetry.maxDispScale / 2).toFixed(3)}`}
+              </span>
+              <span>
+                {viewMode === 'stress'
+                  ? `${Math.round(telemetry.maxStressScale)}`
+                  : `${telemetry.maxDispScale.toFixed(3)}`}
+              </span>
+            </div>
+          </div>
+        )}
+
+
 
       {/* Control Console */}
       <div className="bracket-explorer-panel">
@@ -939,9 +969,9 @@ export function BracketStressExplorer({
               <div className="bracket-explorer-toggle-group" role="group" aria-labelledby={`${compId}-mode-label`}>
                 {(
                   [
-                    { id: 'stress', label: 'Stress FEA' },
+                    { id: 'stress', label: 'Stress' },
                     { id: 'displacement', label: 'Displacement' },
-                    { id: 'cad', label: 'STEP CAD Solid' },
+                    { id: 'cad', label: 'STEP CAD' },
                   ] as { id: ViewMode; label: string }[]
                 ).map(m => (
                   <button
@@ -980,63 +1010,49 @@ export function BracketStressExplorer({
         </div>
 
         {/* Engineering Telemetry HUD */}
-        {showTelemetry && (
-          <div className="bracket-explorer-hud">
-            <div className="bracket-explorer-metric">
-              <span className="bracket-metric-label">Peak von Mises Stress</span>
-              <span className="bracket-metric-value">{telemetry.peakStressMpa.toFixed(1)} MPa</span>
-              <span className="bracket-metric-sub">CalculiX Quadratic Solid</span>
-            </div>
-            <div className="bracket-explorer-metric">
-              <span className="bracket-metric-label">Max Deflection</span>
-              <span className="bracket-metric-value">{telemetry.maxDisplacementMm.toFixed(4)} mm</span>
-              <span className="bracket-metric-sub">Tip Bore Vector |u|</span>
-            </div>
-            <div className="bracket-explorer-metric">
-              <span className="bracket-metric-label">Part Mass</span>
-              <span className="bracket-metric-value">{telemetry.massGrams.toFixed(1)} g</span>
-              <span className="bracket-metric-sub">7075-T651 Density</span>
-            </div>
-            <div className="bracket-explorer-metric">
-              <span className="bracket-metric-label">Yield Safety Margin</span>
-              <span className="bracket-metric-value bracket-metric-highlight">
-                SF {telemetry.yieldSafetyFactor.toFixed(1)}
-              </span>
-              <span className="bracket-metric-sub">Allowable: 503 MPa</span>
-            </div>
+        {showTelemetry && results && viewMode !== 'cad' && (
+          <div className="bracket-explorer-hud" role="status" aria-atomic="true">
+            {[
+              ['Peak stress', `${results.peakStressMpa.toFixed(2)} MPa`, 'Surface elements'],
+              ['Max displacement', `${results.maxDisplacementMm.toFixed(5)} mm`, 'Surface nodes'],
+              ['Nominal mass', `${(surface?.massGrams ?? telemetry.massGrams).toFixed(1)} g`, telemetry.radiusLabel],
+            ].map(([label,value,note]) => <div className="bracket-explorer-metric" key={label}>
+              <span className="bracket-metric-label">{label}</span>
+              <span className="bracket-metric-value">{value}</span>
+              <span className="bracket-metric-sub">{note}</span>
+            </div>)}
           </div>
         )}
-
-        {/* Load Case Context Note */}
         <p className="bracket-explorer-caption">
-          <strong>{telemetry.loadCaseLabel}:</strong> {telemetry.loadDescription}
+          {viewMode === 'cad' ? 'Nominal STEP geometry. Switch to stress or displacement to inspect the Python surface mesh.' :
+            <><strong>{telemetry.loadCaseLabel}.</strong> Colors show nodal values. The peak uses the elements touching the surface. The scale exaggerates movement only.</>}
         </p>
 
         {/* Direct CAD STEP File Downloads */}
         {showCadDownload && (
           <div className="bracket-explorer-downloads">
-            <span className="bracket-downloads-title">Exact Parametric CAD Models (STEP AP214):</span>
+            <span className="bracket-downloads-title">Download STEP geometry</span>
             <div className="bracket-downloads-links">
               <a
                 href={`${base}/notebooks/aerospace-bracket/geometry/bracket_r2.step`}
                 download="bracket_r2.step"
                 className={`bracket-download-pill ${radius === 'r2' ? 'active' : ''}`}
               >
-                Download R2 Blend (150.5 g) ↓
+                R2 · 150.5 g ↓
               </a>
               <a
                 href={`${base}/notebooks/aerospace-bracket/geometry/bracket_r5.step`}
                 download="bracket_r5.step"
                 className={`bracket-download-pill ${radius === 'r5' ? 'active' : ''}`}
               >
-                Download R5 Baseline (151.5 g) ↓
+                R5 · 151.5 g ↓
               </a>
               <a
                 href={`${base}/notebooks/aerospace-bracket/geometry/bracket_r10.step`}
                 download="bracket_r10.step"
                 className={`bracket-download-pill ${radius === 'r10' ? 'active' : ''}`}
               >
-                Download R10 Blend (155.1 g) ↓
+                R10 · 155.1 g ↓
               </a>
             </div>
           </div>

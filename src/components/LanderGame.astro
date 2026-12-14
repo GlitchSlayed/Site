@@ -2,7 +2,7 @@
 import { url } from '../config';
 ---
 
-<div class="simulator-wrapper" id="lander-game-wrapper" aria-label="Manual Vector Override Flight Simulator">
+<div class="simulator-wrapper" id="lander-game-wrapper" role="group" aria-label="Manual Vector Override Flight Simulator">
   <div class="sim-terminal-bar">
     <div class="sim-status-indicator">
       <span class="sim-blink-led"></span>
@@ -10,13 +10,13 @@ import { url } from '../config';
       <span class="sim-score-chip" id="sim-score-chip">RECOVERIES: <strong id="sim-recoveries">0</strong></span>
     </div>
     <div class="sim-tools">
-      <button type="button" id="sim-sas-toggle" class="sim-ctrl-btn active" aria-label="Toggle Stability Assist System" title="Toggle automatic leveling (SAS) (S)">
+      <button type="button" id="sim-sas-toggle" class="sim-ctrl-btn active" aria-pressed="true" title="Toggle automatic leveling (SAS) (S)">
         SAS: <span id="sim-sas-label">ON</span>
       </button>
-      <button type="button" id="sim-audio-toggle" class="sim-ctrl-btn" aria-label="Toggle simulator sound" title="Toggle audio (M)">
+      <button type="button" id="sim-audio-toggle" class="sim-ctrl-btn" aria-pressed="false" title="Toggle audio (M)">
         <span id="sim-audio-label">Sound: Off</span>
       </button>
-      <button type="button" id="sim-reset-btn" class="sim-ctrl-btn" aria-label="Restart trajectory simulation" title="Restart simulation (R)">
+      <button type="button" id="sim-reset-btn" class="sim-ctrl-btn" title="Restart simulation (R)">
         ↺ Reset Vector
       </button>
     </div>
@@ -29,7 +29,7 @@ import { url } from '../config';
       height="320"
       role="img"
       aria-label="Interactive 2D vector lander simulation showing an off-course spacecraft attempting to touch down on Target Pad 404"
-      tabindex="0"
+      tabindex="0" aria-describedby="flight-guide"
       data-home={url()}
       data-writing={url('writing/')}
       data-projects={url('projects/')}
@@ -38,18 +38,19 @@ import { url } from '../config';
   </div>
 
   <div class="sim-control-pad" role="group" aria-label="Simulator Controls">
-    <button type="button" id="sim-btn-left" class="sim-key-btn" aria-label="Fire Port RCS Thruster">
+    <button type="button" id="sim-btn-left" class="sim-key-btn">
       ◀ Roll Port <kbd>A / ←</kbd>
     </button>
-    <button type="button" id="sim-btn-thrust" class="sim-key-btn primary-thrust" aria-label="Fire Main Thruster">
+    <button type="button" id="sim-btn-thrust" class="sim-key-btn primary-thrust">
       ▲ Main Thruster <kbd>W / ↑ / Space</kbd>
     </button>
-    <button type="button" id="sim-btn-right" class="sim-key-btn" aria-label="Fire Starboard RCS Thruster">
+    <button type="button" id="sim-btn-right" class="sim-key-btn">
       Roll Stbd ▶ <kbd>D / →</kbd>
     </button>
   </div>
 
-  <div class="sim-instructions">
+  <div class="sim-instructions" id="flight-guide">
+    <div class="guide-item">Focus the simulator and use A or D to roll and W to thrust. R resets, S toggles stability assist, and M toggles sound.</div>
     <div class="guide-item"><strong>Objective:</strong> Touch down gently on <span class="pad-pill">[TARGET PAD 404]</span>.</div>
     <div class="guide-item"><strong>Guidance:</strong> Descent rate <span class="spec-val">&lt; 8.0 m/s</span> · Lateral rate <span class="spec-val">&lt; 5.2 m/s</span> · Attitude upright (&lt; 20°).</div>
     <div class="guide-item"><strong>Stability:</strong> <span class="spec-val">SAS ON</span> auto-stabilizes roll when keys are released.</div>

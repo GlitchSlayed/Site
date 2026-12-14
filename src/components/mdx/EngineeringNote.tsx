@@ -8,7 +8,7 @@ export interface EngineeringNoteProps {
 export function EngineeringNote({ kind = 'observation', title, children }: EngineeringNoteProps) {
   return <aside className={`mdx-note mdx-note-${kind}`} aria-label={title || kind}>
     <p className="mdx-block-label">{kind}</p>
-    {title && <h4>{title}</h4>}
+    {title && <h3>{title}</h3>}
     <div>{children}</div>
   </aside>;
 }

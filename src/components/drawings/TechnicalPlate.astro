@@ -6,6 +6,7 @@ import { drawingInfo, drawingSvg, isDrawingKind, type DrawingKind } from '../../
 export interface Props {
   kind?: DrawingKind | string;
   src?: string;
+  card?: boolean;
   hero?: boolean;
   caption?: boolean;
   label?: string;
@@ -15,6 +16,7 @@ export interface Props {
 const {
   kind = 'wing',
   src,
+  card = false,
   hero = false,
   caption = true,
   label: customLabel,
@@ -32,7 +34,7 @@ let svgHtml: string | null = null;
 let imageSrc: string | null = null;
 
 if (isPreset) {
-  svgHtml = drawingSvg(target as DrawingKind, crypto.randomUUID());
+  svgHtml = drawingSvg(target as DrawingKind, crypto.randomUUID(), undefined, card);
 } else if (typeof target === 'string') {
   const isSvg = target.endsWith('.svg');
   const isImage = /\.(png|webp|jpe?g|gif|avif)$/i.test(target);
@@ -68,8 +70,8 @@ if (isPreset) {
   svgHtml = drawingSvg('wing', crypto.randomUUID());
 }
 ---
-<figure class:list={['technical-plate', { 'technical-plate-hero': hero }]}>
-  <div class="technical-plate-field" data-technical-surface={hero || undefined} data-motion={hero ? 'true' : 'false'}>
+<figure class:list={['technical-plate', { 'technical-plate-hero': hero, 'technical-plate-card':card }]}>
+  <div class="technical-plate-field" role={!isPreset && svgHtml ? "img" : undefined} aria-label={!isPreset && svgHtml ? displayLabel || "Project illustration" : undefined} data-technical-surface={hero || undefined} data-motion={hero ? 'true' : 'false'}>
     {hero && <canvas class="technical-surface" aria-hidden="true"></canvas>}
     {svgHtml ? (
       <Fragment set:html={svgHtml} />

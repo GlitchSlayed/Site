@@ -142,6 +142,14 @@ describe('drag polar model', () => {
 });
 
 describe('aircraft performance model', () => {
+  it('uses the same span-derived aspect ratio and correction for flight and polar curves', () => {
+    const inputs = { ...aircraftPerformanceModel.presets!.bwbOptimistic, area: 450, span: 60, inducedCorrection: 1.2 };
+    const flight = aircraftPerformanceModel.compute(inputs);
+    const polar = dragPolarModel.compute({ ...inputs, cl: flight.cl.value });
+    expect(flight.k.value).toBeCloseTo(1.2 / (Math.PI * 0.85 * 8), 10);
+    expect(polar.cd.value).toBeCloseTo(flight.cd.value, 10);
+    expect(aircraftPerformanceModel.compute({...inputs, span: 55}).drag.value).toBeGreaterThan(flight.drag.value);
+  });
   const base = {
     mass: 70000,
     structuralPenalty: 0,
@@ -516,9 +524,9 @@ describe('formatNumber', () => {
   });
 
   it('returns em dash for non-finite values', () => {
-    expect(formatNumber(NaN)).toBe('—');
-    expect(formatNumber(Infinity)).toBe('—');
-    expect(formatNumber(-Infinity)).toBe('—');
+    expect(formatNumber(NaN)).toBe('N/A');
+    expect(formatNumber(Infinity)).toBe('N/A');
+    expect(formatNumber(-Infinity)).toBe('N/A');
   });
 
   it('preserves negative sign', () => {

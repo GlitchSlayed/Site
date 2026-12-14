@@ -1,4 +1,5 @@
 ---
+import TechnicalPlate from '../../components/drawings/TechnicalPlate.astro';
 import Base from '../../layouts/Base.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import { getCollection } from 'astro:content';
@@ -10,7 +11,14 @@ const statuses = [...new Set(projects.map(p=>p.data.status))];
 ---
 <Base title="Projects | Vansh Datta" ogImagePath="og/projects.png">
 <section class="shell page-section personal-catalogue">
-<header class="personal-page-head"><p class="small-label">The workbench / Projects</p><h1 class="page-title">A question worth<br/><em>working through.</em></h1><p class="intro-deck">Airfoil experiments, aircraft trade studies, and software I want to exist. Here’s what I’m working on, including the parts I haven’t figured out yet.</p></header>
+<header class="personal-page-head">
+  <div>
+    <p class="small-label">Project catalogue</p>
+    <h1 class="page-title">On the <em>workbench.</em></h1>
+    <p class="intro-deck">Aircraft concepts, wind tunnel experiments, and open-source tools. Follow each project from the first sketch to the next test.</p>
+  </div>
+  <TechnicalPlate kind="airfoils" card caption={false} />
+</header>
 <div class="catalogue-summary">{statuses.map(s=><span><strong>{projects.filter(p=>p.data.status===s).length}</strong> {s}</span>)}</div>
 <form class="catalogue-controls" id="project-controls" role="search" aria-label="Find a project">
 <label>Find a project<input type="search" id="project-query" placeholder="Try airfoil, Fedora, simulation…" /></label>

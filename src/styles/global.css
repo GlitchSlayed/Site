@@ -1,5 +1,5 @@
 /* ==========================================================================
-   The Technical Dispatch & Notebook — Site-Wide Editorial Design System
+   The Technical Dispatch & Notebook / Site-Wide Editorial Design System
    Aesthetic: Independent Engineering Journal, Scientific Monograph,
    Personal Technical Notebook & Contemporary Architectural Quarterly.
    ========================================================================== */
@@ -16,7 +16,7 @@
   --foreground: #1C1B18;
   --foreground-soft: #38352F;
   --muted: #5C584E;
-  --subtle: #8A8578;
+  --subtle: #686357;
   --border: #DDD7C8;
   --border-strong: #C4BDAE;
   --accent: #B83E18;
@@ -43,10 +43,10 @@ html[data-theme='dark'] {
   --foreground: #EDE8DE;
   --foreground-soft: #D5CFBF;
   --muted: #A49F92;
-  --subtle: #747065;
+  --subtle: #aaa596;
   --border: #2E2C26;
   --border-strong: #423F38;
-  --accent: #E25835;
+  --accent: #ff805b;
   --accent-soft: rgba(226, 88, 53, 0.12);
   --accent-border: rgba(226, 88, 53, 0.38);
   --hover: #262521;
@@ -111,10 +111,8 @@ a, button {
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--accent);
+:focus-visible:not(main) {
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -123,8 +121,8 @@ input:focus-visible {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--foreground);
+  color: var(--background);
 }
 
 /* Shell / Responsive Container */
@@ -175,11 +173,11 @@ input:focus-visible {
 }
 
 .header-inner {
-  height: 68px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .brand {
@@ -196,8 +194,8 @@ input:focus-visible {
 }
 
 .brand-icon .rocket-icon {
-  width: 18px;
-  height: 18px;
+  width: 34px;
+  height: 34px;
 }
 
 .brand-text {
@@ -208,7 +206,7 @@ input:focus-visible {
 
 .brand-name {
   font-family: var(--serif-display);
-  font-size: 18px;
+  font-size: 1.35rem;
   font-weight: 550;
   letter-spacing: -0.3px;
   color: var(--foreground);
@@ -217,27 +215,29 @@ input:focus-visible {
 
 .brand-label {
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: .625rem;
   font-weight: 500;
   letter-spacing: 1.2px;
   color: var(--muted);
-  line-height: 1;
+  line-height: 1.4;
   text-transform: uppercase;
 }
 
-nav {
+.header nav {
+  margin-left:auto;
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 1.8rem;
+  flex-wrap: wrap;
 }
 
 .header nav a {
   font-family: var(--sans);
-  font-size: 13.5px;
+  font-size: .95rem;
   font-weight: 450;
   color: var(--muted);
   position: relative;
-  padding: 4px 0;
+  padding: .5rem 0;
 }
 
 .header nav a:hover {
@@ -260,14 +260,14 @@ nav {
 }
 
 .theme-button {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--border);
+  width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
   border-radius: 3px;
   display: grid;
   place-items: center;
-  color: var(--muted);
-  background: var(--surface);
+  color: var(--foreground);
+  background: transparent;
   padding: 0;
 }
 
@@ -295,7 +295,7 @@ nav {
   padding-top: 11px;
   padding-bottom: 11px;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.2px;
   color: var(--muted);
   text-transform: uppercase;
@@ -341,7 +341,7 @@ p {
 
 .eyebrow {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.6;
   letter-spacing: 1.4px;
   color: var(--muted);
@@ -391,7 +391,7 @@ p {
 
 .section-num {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--accent);
   margin-right: 6px;
   letter-spacing: 1px;
@@ -508,7 +508,7 @@ p {
   margin-top: 36px;
   color: var(--subtle);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1px;
 }
 
@@ -533,7 +533,7 @@ p {
   align-items: center;
   padding: 10px 16px;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.8px;
   color: var(--muted);
   background: var(--surface-2);
@@ -608,7 +608,7 @@ p {
 }
 
 .project-card-compact p {
-  font-size: 13.5px;
+  font-size: .9375rem;
   color: var(--muted);
   line-height: 1.65;
   margin: 0 0 16px;
@@ -684,7 +684,7 @@ p {
   align-items: center;
   flex-wrap: wrap;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
   margin-bottom: 10px;
@@ -701,7 +701,7 @@ p {
   color: var(--subtle);
 }
 
-.card-body h3 {
+.card-body :is(h2,h3) {
   font-family: var(--serif-display);
   font-size: 21px;
   font-weight: 550;
@@ -711,7 +711,7 @@ p {
   color: var(--foreground);
 }
 
-.card-body h3 .card-arrow {
+.card-body :is(h2,h3) .card-arrow {
   display: inline-block;
   margin-left: 6px;
   color: var(--muted);
@@ -726,7 +726,7 @@ p {
 
 .card-body p {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: .9375rem;
   line-height: 1.7;
   flex: 1;
   margin-bottom: 20px;
@@ -743,7 +743,7 @@ p {
   padding: 2px 7px;
   border-radius: 2px;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
   background: var(--surface-2);
 }
@@ -758,7 +758,7 @@ p {
 
 .eyebrow-tag {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.8px;
   color: var(--accent);
   font-weight: 500;
@@ -790,7 +790,7 @@ p {
 
 .workbench-num {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1px;
   color: var(--accent);
   font-weight: 600;
@@ -799,7 +799,7 @@ p {
 
 .workbench-tag {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.8px;
   color: var(--muted);
   text-transform: uppercase;
@@ -817,7 +817,7 @@ p {
 }
 
 .workbench-card p {
-  font-size: 13.5px;
+  font-size: .9375rem;
   line-height: 1.65;
   color: var(--muted);
   margin: 0 0 20px;
@@ -831,7 +831,7 @@ p {
   padding-top: 14px;
   border-top: 1px dashed var(--border);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   color: var(--subtle);
   letter-spacing: 0.5px;
 }
@@ -1003,7 +1003,7 @@ p {
 
 .workbench-tag {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--accent);
@@ -1091,7 +1091,7 @@ p {
   display: block;
   font-family: var(--mono);
   color: var(--subtle);
-  font-size: 9px;
+  font-size: 12px;
   margin-top: 2px;
   letter-spacing: 0.5px;
 }
@@ -1101,7 +1101,7 @@ p {
   align-items: center;
   gap: 20px;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -1123,7 +1123,7 @@ p {
 
 .footer-commit code {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--border);
@@ -1138,7 +1138,7 @@ p {
 
 .footer-copyright {
   color: var(--subtle);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* ==========================================================================
@@ -1206,7 +1206,7 @@ p {
 
 .search-box-kbd {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   padding: 2px 6px;
   border-radius: 2px;
   background: var(--surface-2);
@@ -1226,7 +1226,7 @@ p {
   border-radius: 3px;
   padding: 5px 12px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
@@ -1246,7 +1246,7 @@ p {
 
 .result-count {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   margin: 18px 0 12px;
   letter-spacing: 0.5px;
@@ -1344,7 +1344,7 @@ p {
   padding-top: 14px;
   border-top: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -1374,7 +1374,7 @@ p {
 /* Technical Monograph Prose */
 .prose {
   font-family: var(--sans);
-  font-size: 15.5px;
+  font-size: 1rem;
   line-height: var(--leading-prose);
   max-width: var(--measure-prose);
   color: var(--foreground);
@@ -1439,6 +1439,7 @@ p {
 }
 
 .prose :not(pre) > code {
+  color:var(--foreground);
   font-family: var(--mono);
   font-size: 12px;
   background: var(--surface-2);
@@ -1458,7 +1459,7 @@ p {
 
 .prose th:not(:is(.eng-demo, .eng-comparison, .eng-data-table-wrapper, .eng-plot, .eng-param-playground) *) {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   padding: 9px 12px;
@@ -1615,7 +1616,7 @@ p {
 
 .aside-meta-label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.8px;
   text-transform: uppercase;
   color: var(--subtle);
@@ -1799,4 +1800,56 @@ p {
   .footer-links {
     flex-wrap: wrap;
   }
+}
+
+.header-actions {display:flex;gap:.35rem;margin-left:.75rem;border-left:1px solid var(--border-strong);padding-left:1rem}
+.header-actions svg {width:18px;height:18px}
+main,footer {overflow-wrap:anywhere}
+.section-heading {flex-wrap:wrap;align-items:baseline;gap:.8rem}
+.footer-links {flex-wrap:wrap}
+.footer-links a, .text-link {min-height:32px}
+.prose :is(p,li,td) a {
+  text-decoration:underline;
+  text-decoration-thickness:1px;
+  text-underline-offset:.2em;
+  text-decoration-color:var(--accent);
+}
+.prose :is(p,li,td) a:hover {color:var(--accent)}
+html:has(.mobile-toc-bar) {scroll-padding-bottom:6rem}
+@media(min-width:681px) and (min-height:501px){
+  .reader .story-page :focus-visible {scroll-margin-top:calc(var(--reader-toolbar-height, 0px) + .5rem)}
+}
+@media(max-width:680px){
+  .header-inner {display:grid;grid-template-columns:1fr auto;gap:0;padding-top:.5rem}
+  .header-actions {grid-column:2;grid-row:1;border:0;padding:0;margin:0}
+  .header nav {grid-column:1/-1;grid-row:2;margin:0;justify-content:space-between;gap:.5rem;padding-block:.1rem .45rem}
+  .brand {gap:.4rem}
+  .brand-name {font-size:1.15rem}
+  .brand-label {display:none}
+  html {scroll-padding-top:116px}
+}
+@media(max-height:500px){
+  .header {position:static}
+  html {scroll-padding-top:1rem}
+}
+@media(forced-colors:active){
+  :root,html[data-theme='dark'] {--accent:LinkText;--plate-ink:CanvasText;--plate-paper:Canvas;--plate-faint:GrayText;--plate-accent:LinkText}
+  .technical-plate-field svg,.sketchbook svg {forced-color-adjust:none}
+  button[aria-pressed="true"],nav a[aria-current] {text-decoration:underline}
+}
+
+.prose .katex-display {max-width:100%;overflow-x:auto;padding-block:.35rem}
+.prose .katex-display > .katex {width:max-content;min-width:100%}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-sweep * {transition:none !important}
+  .theme-sweep::view-transition-old(root),
+  .theme-sweep::view-transition-new(root) {animation:none;mix-blend-mode:normal}
+  .theme-sweep::view-transition-new(root) {
+    animation:reveal-theme .58s cubic-bezier(.3,.04,.22,1) both;
+  }
+}
+@keyframes reveal-theme {
+  from {clip-path:circle(0 at var(--sweep-origin))}
+  to {clip-path:circle(var(--sweep-radius) at var(--sweep-origin))}
 }

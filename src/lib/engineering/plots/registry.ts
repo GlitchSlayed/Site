@@ -39,7 +39,7 @@ function sweepValues(min: number, max: number, samples: number): number[] {
 export interface PlotScenario {
   id: string;
   label: string;
-  inputs: Record<string, number | undefined>;
+  inputs: EngineeringInputValues;
   color?: string;
 }
 

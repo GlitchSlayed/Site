@@ -14,3 +14,18 @@ export const statusNotes: Record<string, string> = {
   Completed: 'The documented scope is complete. Methods and limitations remain part of the record.',
   Released: 'A working release is out and available to use. The write-up covers what it does and what is still rough.',
 };
+
+// Keep illustrations stable when publication dates or article titles change.
+const articleArt: Record<string, import('./drawings').DrawingKind> = {
+  'blue-origin-northstar': 'printer',
+  'migrating-to-bun-and-satteri': 'circuit',
+  'ngen-spacetech-conference': 'satellite',
+  'nasa-samples-open-science': 'orbit',
+  'army-3d-printed-rotary-engine': 'rotor',
+  'gnome-airdrop-wip': 'strata',
+  whygofr: 'gofr',
+};
+
+export function articleDrawing(id: string, tags: string[]) {
+  return articleArt[id] ?? (tags.some(tag => /software|linux|rust|gnome/i.test(tag)) ? 'circuit' : 'wing');
+}

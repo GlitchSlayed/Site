@@ -60,7 +60,7 @@ export const ParamPlayground: React.FC<ParamPlaygroundProps> = ({
     <div className={`eng-param-playground ${className}`}>
       <div className="eng-playground-header">
         <div>
-          <h4 className="eng-playground-title">{renderMathText(title)}</h4>
+          <h3 className="eng-playground-title">{renderMathText(title)}</h3>
           {description && <p className="eng-playground-desc">{description}</p>}
         </div>
         <button

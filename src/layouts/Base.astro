@@ -38,7 +38,7 @@ const commitHash = getCommitHash();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="google-site-verification" content="a12T4zHvU46_J1eXIewrfJgaSw1ZKjeF7zcfBrZirY8" />
-    <meta name="theme-color" content="#F8F7F3" id="meta-theme-color" />
+    <meta name="theme-color" content="#F8F6F0" id="meta-theme-color" />
     <meta name="color-scheme" content="light" id="meta-color-scheme" />
     <title>{title}</title>
     {noindex && <meta name="robots" content="noindex, nofollow" />}
@@ -79,7 +79,7 @@ const commitHash = getCommitHash();
         document.documentElement.dataset.theme = preferred;
         const metaTheme = document.getElementById('meta-theme-color');
         if (metaTheme) {
-          metaTheme.setAttribute('content', preferred === 'dark' ? '#141413' : '#F8F7F3');
+          metaTheme.setAttribute('content', preferred === 'dark' ? '#161614' : '#F8F6F0');
         }
         const metaColor = document.querySelector('meta[name="color-scheme"]');
         if (metaColor) {
@@ -95,7 +95,7 @@ const commitHash = getCommitHash();
   </head><body><a class="skip" href="#main">Skip to content</a>
 <header class="header" data-pagefind-ignore>
   <div class="shell header-inner">
-    <a class="brand" href={url()} aria-label="Vansh's Technical Blog home">
+    <a class="brand" href={url()}>
       <span class="brand-icon"><Rocket /></span>
       <span class="brand-text">
         <span class="brand-name">Vansh Datta</span>
@@ -114,7 +114,9 @@ const commitHash = getCommitHash();
           </a>
         ))
       }
-      <button class="theme-button" id="search-trigger" aria-label="Search site" data-tooltip="Search site" data-tooltip-shortcut="⌘K">
+    </nav>
+    <div class="header-actions">
+      <button class="theme-button" aria-haspopup="dialog" id="search-trigger" aria-label="Search site" data-tooltip="Search site" data-tooltip-shortcut="⌘K">
         <SearchIcon />
       </button>
       <button class="theme-button" id="theme-toggle" aria-label="Switch to dark theme" data-tooltip="Switch to dark theme" data-tooltip-shortcut="Shift+T">
@@ -122,10 +124,10 @@ const commitHash = getCommitHash();
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       </button>
-    </nav>
+    </div>
   </div>
 </header>
-<main id="main"><slot /></main>
+<main id="main" tabindex="-1"><slot /></main>
 <footer class="shell footer" data-pagefind-ignore>
   <div class="footer-colophon">
     <a class="footer-brand" href={url()}>
@@ -168,6 +170,27 @@ const commitHash = getCommitHash();
 import { initTooltips } from '../lib/tooltip';
 initTooltips();
 
+// Make horizontally scrollable equations reachable only when they overflow.
+const equationObserver = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    if (target.scrollWidth > target.clientWidth) target.setAttribute('tabindex', '0');
+    else target.removeAttribute('tabindex');
+  }
+});
+document.querySelectorAll('.prose .katex-display').forEach(node => equationObserver.observe(node));
+
+// Keep prose tables readable at narrow widths without changing interactive grids.
+document.querySelectorAll<HTMLTableElement>('.monograph-prose > table, .story-page > table, .story-body > table').forEach(table => {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'reading-table';
+  wrapper.setAttribute('role','group');
+  wrapper.setAttribute('aria-label', table.querySelector('th')?.textContent?.trim() || 'Data table');
+  table.before(wrapper);
+  wrapper.append(table);
+  table.querySelectorAll('thead th').forEach(cell => cell.setAttribute('scope','col'));
+  equationObserver.observe(wrapper);
+});
+
 const searchTrigger = document.querySelector<HTMLButtonElement>('#search-trigger');
 searchTrigger?.addEventListener('click', (e) => {
   window.dispatchEvent(new CustomEvent('open-search', { detail: { target: e.currentTarget } }));
@@ -180,7 +203,7 @@ function syncLabel() {
   button?.setAttribute('data-tooltip', isDark ? 'Switch to light theme' : 'Switch to dark theme');
   const metaTheme = document.getElementById('meta-theme-color');
   if (metaTheme) {
-    metaTheme.setAttribute('content', isDark ? '#141413' : '#F8F7F3');
+    metaTheme.setAttribute('content', isDark ? '#161614' : '#F8F6F0');
   }
   const metaColor = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (metaColor) {
@@ -193,7 +216,7 @@ function syncLabel() {
   }
 }
 syncLabel();
-button?.addEventListener('click', () => {
+function switchTheme() {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = theme;
   try {
@@ -201,13 +224,35 @@ button?.addEventListener('click', () => {
   } catch {}
   syncLabel();
   window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme } }));
+}
 
+let sweep: ViewTransition | undefined;
+button?.addEventListener('click', () => {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    switchTheme();
+    return;
+  }
+  const root = document.documentElement;
+  const rect = button.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.style.setProperty('--sweep-origin', `${x}px ${y}px`);
+  root.style.setProperty('--sweep-radius', `${Math.ceil(radius)}px`);
+  root.classList.add('theme-sweep');
+  const transition = sweep = document.startViewTransition(switchTheme);
+  transition.finished.then(() => {
+    if (transition === sweep) {
+      sweep = undefined;
+      root.classList.remove('theme-sweep');
+    }
+  });
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.shiftKey && (e.key === 't' || e.key === 'T')) {
+  if (!e.defaultPrevented && !e.repeat && !document.querySelector("dialog[open]") && e.shiftKey && (e.key === 't' || e.key === 'T')) {
     const activeTag = document.activeElement?.tagName;
-    if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (!(document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) && activeTag !== 'SELECT' && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       button?.click();
     }
   }

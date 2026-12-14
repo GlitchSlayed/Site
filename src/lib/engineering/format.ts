@@ -55,7 +55,7 @@ const SI_PREFIXES: Record<number, string> = {
  * - Uses SI-prefix / scientific notation for very small or large values.
  * - Optionally groups thousands.
  *
- * Returns '—' for non-finite values.
+ * Returns 'N/A' for non-finite values.
  */
 export interface FormatNumberOptions {
   sigFigs?: number;        // significant figures (default 4)
@@ -75,7 +75,7 @@ export function formatNumber(
     forceDecimals,
   }: FormatNumberOptions = {},
 ): string {
-  if (!isFiniteNumber(value)) return '—';
+  if (!isFiniteNumber(value)) return 'N/A';
   if (value === 0) return '0';
 
   const abs = Math.abs(value);
@@ -140,10 +140,10 @@ export function formatResult({
   maxDecimals = MAX_DECIMALS,
 }: FormatResultOptions): FormattedResult {
   if (!isFiniteNumber(value)) {
-    const displayText = showLabel ? `${label}: —` : '—';
+    const displayText = showLabel ? `${label}: N/A` : 'N/A';
     return {
       label,
-      value: '—',
+      value: 'N/A',
       unit: '',
       symbol,
       displayText,

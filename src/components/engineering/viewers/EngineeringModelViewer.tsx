@@ -641,13 +641,14 @@ export function EngineeringModelViewer({
 
         {/* Section Cut Slicer Drawer */}
         {allowSectionCut && isClippingActive && (
-          <div className="eng-viewer-slicer-card" aria-label="Section Cut Controls">
+          <div className="eng-viewer-slicer-card" role="group" aria-label="Section Cut Controls">
             <div className="eng-slicer-header">
               <span>Section Plane Axis:</span>
               <div className="eng-slicer-axis-btns">
                 {(['x', 'y', 'z'] as const).map(ax => (
                   <button
                     key={ax}
+                    aria-pressed={clipAxis === ax}
                     type="button"
                     className={clipAxis === ax ? 'active' : ''}
                     onClick={() => setClipAxis(ax)}
@@ -660,6 +661,7 @@ export function EngineeringModelViewer({
                 type="button"
                 className={`eng-slicer-invert-btn ${clipInverted ? 'active' : ''}`}
                 onClick={() => setClipInverted(i => !i)}
+                aria-pressed={clipInverted}
                 title="Invert Section Cut Direction"
               >
                 Invert
@@ -667,6 +669,7 @@ export function EngineeringModelViewer({
             </div>
             <input
               type="range"
+              aria-label="Section plane offset"
               min={-60}
               max={60}
               step={1}
@@ -679,7 +682,7 @@ export function EngineeringModelViewer({
 
         {/* Surface Hover Coordinate Probe */}
         {hoverCoord && (
-          <div className="eng-viewer-coord-badge" aria-label="3D Surface Coordinates">
+          <div className="eng-viewer-coord-badge" role="group" aria-label="3D Surface Coordinates">
             <span>X: {hoverCoord.x} mm</span>
             <span>Y: {hoverCoord.y} mm</span>
             <span>Z: {hoverCoord.z} mm</span>
@@ -726,13 +729,12 @@ export function EngineeringModelViewer({
 
       {/* Model Selector Bar (if multi-model playlist provided) */}
       {models && models.length > 1 && !droppedFileName && (
-        <div className="eng-viewer-model-selector" role="tablist" aria-label="CAD Model Variants">
+        <div className="eng-viewer-model-selector" role="group" aria-label="CAD Model Variants">
           {models.map(m => (
             <button
               key={m.id}
               type="button"
-              role="tab"
-              aria-selected={activeModelId === m.id}
+              aria-pressed={activeModelId === m.id}
               className={`eng-viewer-model-btn ${activeModelId === m.id ? 'active' : ''}`}
               onClick={() => setActiveModelId(m.id)}
             >

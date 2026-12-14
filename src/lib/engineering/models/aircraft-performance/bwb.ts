@@ -1,7 +1,7 @@
 // Simplified aircraft performance model for steady, level flight.
 //
 // C_L = 2 * m * g / (rho * V^2 * S)
-// k = 1 / (pi * e * AR)
+// k = f_k / (pi * e * AR)
 // C_D = C_D,0 + k * C_L^2
 // L/D = C_L / C_D
 // D = 1/2 * rho * V^2 * S * C_D
@@ -22,7 +22,7 @@ export const aircraftPerformanceModel: EngineeringModel = {
   assumptions: [
     'Steady, level flight: lift equals weight and thrust equals drag.',
     'Parabolic drag polar: C_D = C_D,0 + k * C_L^2.',
-    'Induced-drag factor: k = 1 / (pi * e * AR).',
+    'Induced-drag factor: k = f_k / (pi * e * AR).',
     'Constant air density over the flight segment.',
     'C_L and C_D referenced to the same wing reference area S.',
   ],
@@ -76,17 +76,6 @@ export const aircraftPerformanceModel: EngineeringModel = {
       description: 'Wingspan. Aspect ratio is derived as b²/S for geometric consistency.',
     },
     {
-      id: 'ar',
-      label: 'Aspect ratio',
-      symbol: 'AR',
-      unit: '-',
-      min: 1,
-      max: 50,
-      step: 0.5,
-      defaultValue: 6.75,
-      description: 'Aspect ratio, derived as b²/S. Default is consistent with span = 45 m and area = 300 m².',
-    },
-    {
       id: 'e',
       label: 'Oswald efficiency factor',
       symbol: 'e',
@@ -124,7 +113,7 @@ export const aircraftPerformanceModel: EngineeringModel = {
       unit: 'kg/m³',
       min: 0.01,
       max: 2.0,
-      step: 0.01,
+      step: 0.001,
       defaultValue: 1.225,
     },
     {
@@ -152,13 +141,13 @@ export const aircraftPerformanceModel: EngineeringModel = {
   },
   presets: {
     conventional: {
-      mass: 70000, structuralPenalty: 0, area: 300, span: 45, ar: 6.75, e: 0.8, cd0: 0.02, inducedCorrection: 1, rho: 1.225, velocity: 80,
+      mass: 70000, structuralPenalty: 0, area: 300, span: 45, e: 0.8, cd0: 0.02, inducedCorrection: 1, rho: 1.225, velocity: 80,
     },
     bwbOptimistic: {
-      mass: 70000, structuralPenalty: 0.05, area: 450, span: 55, ar: 6.7, e: 0.85, cd0: 0.018, inducedCorrection: 1, rho: 1.225, velocity: 80,
+      mass: 70000, structuralPenalty: 0.05, area: 450, span: 55, e: 0.85, cd0: 0.018, inducedCorrection: 1, rho: 1.225, velocity: 80,
     },
     bwbPenalized: {
-      mass: 70000, structuralPenalty: 0.15, area: 450, span: 55, ar: 6.7, e: 0.85, cd0: 0.018, inducedCorrection: 1, rho: 1.225, velocity: 80,
+      mass: 70000, structuralPenalty: 0.15, area: 450, span: 55, e: 0.85, cd0: 0.018, inducedCorrection: 1, rho: 1.225, velocity: 80,
     },
   },
   compute(inputs: Record<string, number>) {
@@ -175,7 +164,7 @@ export const aircraftPerformanceModel: EngineeringModel = {
       velocity = 80,
     } = inputs;
 
-    const effectiveAr = ar !== undefined ? ar : (span !== undefined && area > 0 ? (span * span) / area : 6.75);
+    const effectiveAr = span !== undefined && area > 0 ? (span * span) / area : (ar ?? 6.75);
 
     const totalMass = mass * (1 + structuralPenalty);
     const weight = totalMass * G;

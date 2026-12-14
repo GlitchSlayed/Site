@@ -1,0 +1,62 @@
+---
+import { airfoilCoordinates } from '../../lib/drawings';
+const {upper,lower} = airfoilCoordinates();
+const points = [...upper,...lower.reverse()].map(([x,y]) => [300*x-150,-300*y].join(',')).join(' ');
+---
+<figure class="projection">
+  <figcaption>NACA 0012 <span>Projected envelope</span></figcaption>
+  <svg viewBox="0 0 560 224" role="img" aria-label="Side view of a symmetric airfoil with a dashed bounding rectangle. The shaded strip shows the projected height across the flow.">
+    <g stroke="currentColor" stroke-width="1.4" fill="none">
+      {[70,112,154].map(y=><path d={`M17 ${y}h60m-9 -6l9 6-9 6`}/>)}
+      <path d="M80 112H455" stroke-dasharray="13 3 2 3"/>
+      <g data-section transform="translate(266 112) rotate(16)">
+        <rect x="-150" y="-18" width="300" height="36" stroke-dasharray="6 4"/>
+        <polygon points={points} fill="var(--background)" stroke-width="2.4"/>
+        <path d="M-150 0H150" stroke="var(--accent)"/>
+      </g>
+      <g data-height transform="translate(0 112) scale(1 58.65)" stroke="var(--accent)">
+        <rect x="463" y="-1" width="42" height="2" fill="var(--accent)" fill-opacity=".18" vector-effect="non-scaling-stroke"/>
+        <path d="M98 -1H513M98 1H513" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
+      </g>
+    </g>
+  </svg>
+  <form hidden>
+    {['Angle','Chord','Span'].map((name,i)=>
+      <label>{name} <span></span><input type="range" min={[-4,2,8][i]} max={[16,6,16][i]} step={[1,.25,.5][i]} value={[16,4,10][i]} /></label>
+    )}
+  </form>
+  <output>15.64 in² · 4.83% of tunnel area</output>
+</figure>
+<script>
+  for (const panel of document.querySelectorAll('.projection')) {
+    const form = panel.querySelector('form')!;
+    const sliders = [...form.querySelectorAll('input')];
+    function draw() {
+      const [angle,chord,span] = sliders.map(control=>control.valueAsNumber);
+      const radians = Math.abs(angle)*Math.PI/180;
+      const ratio = Math.sin(radians)+.12*Math.cos(radians);
+      const area = chord*span*ratio;
+      sliders.forEach((control,i)=>{
+        const value = control.value+(i===0?'°':' in');
+        control.setAttribute('aria-valuetext',value);
+        control.parentElement!.querySelector('span')!.textContent = value;
+      });
+      panel.querySelector('[data-section]')!.setAttribute('transform',`translate(266 112) rotate(${angle})`);
+      panel.querySelector('[data-height]')!.setAttribute('transform',`translate(0 112) scale(1 ${150*ratio})`);
+      panel.querySelector('output')!.value = `${area.toFixed(2)} in² · ${(100*area/324).toFixed(2)}% of tunnel area`;
+    }
+    form.hidden = false;
+    form.addEventListener('input', draw);
+    draw();
+  }
+</script>
+<style>
+  .projection {margin:1.6rem 0;background:var(--plate-paper);border:1px solid var(--border-strong);color:var(--plate-ink)}
+  .projection figcaption,form {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.8rem;padding:1rem;font:500 .85rem var(--mono);color:inherit}
+  figcaption {border-bottom:1px solid var(--border-strong)}
+  svg {width:100%;display:block}
+  label {flex:1 1 9rem}
+  span {color:var(--accent);float:right}
+  input {display:block;width:100%;height:36px;margin:0;accent-color:var(--accent)}
+  output {display:block;background:var(--foreground);color:var(--background);padding:1rem;font:500 clamp(.88rem,2vw,1.2rem) var(--mono)}
+</style>

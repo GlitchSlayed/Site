@@ -1,0 +1,66 @@
+---
+const angles = (count: number) => Array.from({length:count}, (_,i)=>360*i/count);
+const stages = [
+  [362,64,55,37], [347,15,58,55], [312,35,62,58], [294,13,58,58],
+  [236,58,54,58], [219,17,57,54], [177,42,73,57], [155,22,74,73],
+  [108,34,126,90], [86,22,133,126], [34,52,133,133],
+];
+---
+<svg class="engine" viewBox="0 0 640 490" role="img" aria-label="Exploded view of a turbofan. An orange intake ring and swept fan blades sit in front of a tapered engine core.">
+  <defs>
+    <pattern id="section-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <path d="M0 0V5" stroke-width="1.3"/>
+    </pattern>
+    <g id="blade">
+      <path d="M-9 -24 Q-6 -65 -46 -113 Q-29 -125 -7 -124 Q16 -76 3 -24Z" fill="var(--plate-paper)" />
+      <path d="M-5 -26 Q3 -65 -34 -119 L-46 -113 Q-6 -65 -9 -24Z" fill="url(#section-lines)" stroke-width=".85"/>
+      <path d="M-2 -31Q9 -77 -21 -120" stroke-width=".65"/>
+    </g>
+  </defs>
+  <g transform="translate(167 301) rotate(-22) scale(.96)">
+    <g stroke-dasharray="12 4 2 4" opacity=".65">
+      <path d="M-166 0H510M-102 -142H125M-102 142H125M138 -74H392M138 74H392"/>
+      <ellipse rx="97" ry="151" cx="34"/>
+    </g>
+    {stages.map(([x,w,r,end],i)=>
+      <g data-stage={x} transform={`translate(${x} 0)`} stroke={i===3||i===7?'var(--accent)':undefined}>
+        <path d={`M0 -${r} L${w} -${end} a${end*.66} ${end} 0 0 1 0 ${end*2} L0 ${r}Z`} fill="var(--plate-paper)" stroke-width="1.6"/>
+        {angles(44).slice(0,23).map(a=>
+          <path d={`M${.66*r*Math.sin(a*Math.PI/180)} ${r*Math.cos(a*Math.PI/180)}l${w+.66*(end-r)*Math.sin(a*Math.PI/180)} ${(end-r)*Math.cos(a*Math.PI/180)}`} opacity={a<52?.85:.45} stroke-width={a<52?1:.65}/>
+        )}
+        {[3, w-4].map(offset=><ellipse cx={offset} rx={.66*(r+(end-r)*offset/w)} ry={r+(end-r)*offset/w} />)}
+        <ellipse rx={r*.66} ry={r} fill="var(--plate-paper)" stroke-width="1.6"/>
+        <ellipse rx={r*.66-4} ry={r-5} fill="url(#section-lines)"/>
+      </g>
+    )}
+    <g transform="translate(34 0) scale(.66 1)" stroke-width="1.6">
+      <circle r="126" fill="var(--plate-ink)"/>
+      {angles(22).map(a=><use href="#blade" transform={`rotate(${a})`} />)}
+      <circle r="34" fill="var(--plate-paper)"/>
+      {angles(16).map(a=><circle r="1.1" cy="30" transform={`rotate(${a})`} />)}
+    </g>
+    <path d="M34 -26Q-14 -25 -24 0Q-14 25 34 26A17 26 0 0 0 34 -26Z" fill="var(--plate-paper)" stroke-width="1.8"/>
+    <path d="M-24 0Q8 20 50 9Q36 45 -24 0" fill="url(#section-lines)"/>
+    <path d="M16 -24A15 24 0 0 1 16 24M21 -25A15 25 0 0 1 21 25" stroke="var(--accent)" stroke-width="2"/>
+    <g stroke="var(--accent)" data-inlet transform="translate(-45 0) scale(.66 1)">
+      <path fill="var(--plate-paper)" fill-rule="evenodd" stroke-width="2.5" d="M0 -143a143 143 0 1 1 0 286a143 143 0 1 1 0 -286M0 -127a127 127 0 1 1 0 254a127 127 0 1 1 0 -254"/>
+      <circle r="139"/><circle r="131"/>
+      {angles(48).map(a=><circle r="1.3" cy="135" transform={`rotate(${a})`} />)}
+    </g>
+    <path d="M-164 0H-24" stroke-dasharray="9 4 2 4"/>
+  </g>
+  <g stroke="var(--accent)" aria-hidden="true">
+    <path d="M43 95H129L200 201M283 146L329 70H420"/><path data-leader d="M460 246L500 315H604"/>
+    <circle cx="200" cy="201" r="3" fill="var(--accent)"/><circle cx="283" cy="146" r="3" fill="var(--accent)"/><circle data-core cx="460" cy="246" r="3" fill="var(--accent)"/>
+  </g>
+  <g fill="var(--plate-ink)" stroke="none" aria-hidden="true">
+    <text x="43" y="85">01 / FAN</text>
+    <text x="336" y="60">02 / CASE</text>
+    <text x="506" y="305">03 / CORE</text>
+  </g>
+  <path d="M23 31V23H31M609 23H617V31M23 459V467H31M609 467H617V459M501 425H595M501 418v14M548 421v8M595 418v14"/>
+</svg>
+<style>
+  .engine {display:block;width:100%;fill:none;stroke:var(--plate-ink);stroke-linejoin:round}
+  text {font:500 15px var(--mono);letter-spacing:.04em}
+</style>

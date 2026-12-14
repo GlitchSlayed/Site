@@ -40,8 +40,13 @@ export function initReader() {
   let anchor: HTMLElement | undefined;
 
   function rememberPosition() {
+    // A viewport change can emit a scroll event before the new layout is applied.
+    // Keep the last reading position until the breakpoint handler restores it.
+    if (mode === 'spread' && media.matches !== (reader!.dataset.mode === 'spread')) return;
     const top = Math.max(header?.getBoundingClientRect().bottom ?? 0, toolbar.getBoundingClientRect().bottom);
     const bounds = body!.getBoundingClientRect();
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    if (anchorTop !== undefined && anchorTop >= top - 2 && anchorTop < top + 48 && !anchor?.closest('[hidden]')) return;
     anchor = bounds.top <= top && bounds.bottom > top
       ? blocks.find(node => !node.closest('[hidden]') && node.getBoundingClientRect().bottom > top)
       : undefined;
@@ -103,6 +108,9 @@ export function initReader() {
   function turn(delta: number) {
     spread = Math.max(0, Math.min(Math.ceil(pages.length / 2) - 1, spread + delta));
     apply();
+    const firstPage = pages[spread * 2];
+    firstPage.tabIndex = -1;
+    firstPage.focus({ preventScroll: true });
     body!.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   prev.addEventListener('click', () => turn(-1));

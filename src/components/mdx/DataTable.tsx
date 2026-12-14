@@ -113,7 +113,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       {(title || description || searchable || downloadable) && (
         <div className="eng-table-toolbar">
           <div className="eng-table-info">
-            {title && <h4 id={captionId} className="eng-table-title">{title}</h4>}
+            {title && <h3 id={captionId} className="eng-table-title">{title}</h3>}
             {description && <p className="eng-table-desc">{description}</p>}
           </div>
 
@@ -194,7 +194,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 <tr key={rowIdx}>
                   {columns.map((col) => {
                     const rawVal = row[col.key];
-                    let displayVal = '—';
+                    let displayVal = 'N/A';
                     if (col.format) {
                       displayVal = col.format(rawVal);
                     } else if (typeof rawVal === 'number' && Number.isFinite(rawVal)) {

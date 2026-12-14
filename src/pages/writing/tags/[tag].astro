@@ -79,9 +79,9 @@ const { tag, posts } = Astro.props;
                   </Fragment>
                 ))}
               </p>
-              <h3>
+              <h2>
                 <a href={url(`writing/${p.id}/`)}>{p.data.title}</a>
-              </h3>
+              </h2>
               <p>{p.data.description}</p>
               <span class="small-label">{readingMinutes(p.body)} min read</span>
             </div>

@@ -165,6 +165,7 @@ export class LanderGame {
 
   private toggleAudio(): void {
     const enabled = this.audio.toggle();
+    this.options.audioToggle?.setAttribute("aria-pressed", String(enabled));
     if (this.options.audioLabel) {
       this.options.audioLabel.textContent = `Sound: ${enabled ? 'On' : 'Off'}`;
     }
@@ -172,6 +173,7 @@ export class LanderGame {
 
   private toggleSas(): void {
     this.sasEnabled = !this.sasEnabled;
+    this.options.sasToggle?.setAttribute("aria-pressed", String(this.sasEnabled));
     this.updateControlsUI();
   }
 

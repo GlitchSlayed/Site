@@ -133,7 +133,7 @@ export default defineConfig({
       hastPlugins: [satteriEngineeringAnnotations()],
     }),
     shikiConfig: {
-      theme: 'github-dark',
+      theme: 'github-dark-high-contrast',
     },
   },
 });

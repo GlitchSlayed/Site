@@ -1,10 +1,11 @@
 ---
-title: "Aerospace Bracket FEA: Weak-Axis Bending, Fillet Tradeoffs, and Solver Verification"
-description: "An executed 7075-T651 structural investigation with multi-mesh convergence, independent CalculiX verification, and interactive 3D CAD/FEA exploration."
+title: "Why a smaller load bends this bracket further"
+description: "I modeled a single-lug aluminum bracket under two load directions, varied its root fillet, and compared the predictions from Python and CalculiX."
 date: "2026-11-16"
 tags: [Aerospace, Simulation]
 status: Prototype
-statusDescription: "CalculiX FEA and modal vibration reproduced; interactive 3D CAD explorer live; stress convergence refinement ongoing."
+statusDescription: "Displacement has stabilized in the baseline study. Local fillet stress still changes with mesh refinement."
+category: Structural simulation
 art: wing
 drawing: bracket
 featured: true
@@ -14,14 +15,14 @@ engineering:
   question: "How much does a single-lug mounting bracket move under downward vs. lateral pin loads, and can root fillet refinement achieve stress convergence within 2%?"
   approach: "3D linear elasticity solver with quadratic tetrahedra (C3D10), companion FreeCAD/Gmsh/CalculiX validation, and mesh convergence study."
   constraint: "Idealized fixed cylindrical bolt holes without base contact, friction, or bolt preload; faceted boundary representation."
-  evidence: "CalculiX and Python solvers corroborate 0.396 mm lateral compliance and 62.6% fillet stress relief from R2 to R10; modal Mode 1 matches beam theory to within 0.39%."
+  evidence: "Under a 500 N side load, the Python model predicts 0.1536 mm of load-weighted motion at R5 and 0.1200 mm at R10."
   nextCheck: "Investigate curved quadratic boundary smoothing to close the 2% fillet stress convergence gate; extend to transonic airfoil CFD."
   methods: ["Quadratic Tetrahedral FEA (C3D10)", "Conjugate Gradient Solver", "FreeCAD/Gmsh/CalculiX", "Eigenvalue Vibration (Modes 1-6)", "Mesh Convergence Study", "Linear Superposition"]
 ---
 
 import { BracketStressExplorer } from '../../components/mdx';
 
-A 500 N load produces more movement than a 2,000 N load on the same bracket. About **4.4 times more**, in the first model. The difference is the direction: one load travels down the upright web; the other bends it sideways.
+Under a **500 N side load**, the baseline bracket moved **4.4 times as far** as it did under a **2,000 N downward load** in my Python model. The larger force compresses the web. The smaller one bends it across its thin dimension.
 
 That is the kind of thing I want to understand before trusting a simulation. A material can be strong, a part can look substantial, and the load can sound small, yet the geometry can still make it too flexible for the job.
 
@@ -29,7 +30,7 @@ My co-op at Arkwin taught me how aerospace hardware gets built. Fixtures, toolin
 
 This is my working notebook for that process: structural mechanics first, then external aerodynamics, then compressible nozzle flow. Each project starts with a physical question, gets a simpler calculation that I can inspect, and only then moves into a numerical model.
 
-## Start with a question, not a contour plot
+## Geometry and loads
 
 The first question is practical: **how much does a small actuator mounting bracket move under load, and how much does a larger root fillet help?**
 
@@ -54,7 +55,19 @@ It is also complicated enough to make a useful first investigation. The web bend
 
 Calling this a single lug matters: the original outline called it “clevis-style,” but the fork is the two-ear component, not this bracket. Defining the collar matters too. A force along the pin axis cannot be represented by ordinary radial pressure on the bore.
 
-## The smaller load exposes the stiffness problem
+## Explore the bracket
+
+Start with the 5 mm fillet and switch from **Down** to **Side**. The gray outline marks the original shape. Set the deformation scale to zero to inspect the stress colors on the undeformed part. Use the view buttons for a fixed angle, or drag the model to rotate it.
+
+<BracketStressExplorer client:visible />
+
+### Which numbers am I looking at?
+
+The viewer uses the exported Python surface mesh. Its peak stress is the largest value among elements touching the surface. Its maximum displacement is the largest movement of any surface node. The colors interpolate nodal values, so the peak can differ from the color under the pointer.
+
+The tables below use two different measures: displacement weighted by the applied load and stress sampled near the center of the fillet. I use those to compare designs. The separate CalculiX results appear later.
+
+## The two load directions
 
 The first calculations are intentionally simple. The downward load gives a nominal projected bearing stress of 20.8 MPa at the bore and a gross web compression of 6.25 MPa. For the side load, a straight-web cantilever estimate gives about 49.2 MPa nominal bending stress and 0.102 mm deflection.
 
@@ -121,22 +134,13 @@ The 3,000 N case is obtained by linear scaling of the 2,000 N solution. It is a 
 
 The current work supports comparisons within these stated assumptions. It cannot yet support a fatigue life, a bolted-joint safety factor, or a statement that the part is ready to fly.
 
-## Interactive 3D CAD & FEA Stress Explorer
+## Reading the model
 
-Explore the mounting bracket geometry and finite element results directly in your browser. Orbit, zoom, and pan around the model, toggle between fillet radii ($R=2$, $R=5$, and $R=10\text{ mm}$), switch active load cases, inspect the von Mises equivalent stress and displacement distributions, and amplify mesh deformation to visualize physical load paths.
+### Root and fillet
 
-<BracketStressExplorer client:visible />
+The root is where the web joins the base. The fillet is the rounded transition between them. In the viewer, switch between R2, R5 and R10 to see how much material each radius adds to that corner.
 
-## Engineering terminology: reading the physical model
-
-When I started digging into the numerical results and post-processing, a few engineering concepts kept showing up across the telemetry, plots, and solver setups. Here is how I understand them on this physical part:
-
-### The "Root" and the "Fillet Blend"
-In structural mechanics, the **root** is the re-entrant junction where two perpendicular features meet: in this part, where the vertical 8 mm web joins the horizontal 6 mm base plate. If two planar faces meet at a sharp 90-degree internal corner, elasticity theory predicts an infinite theoretical stress concentration (a geometric singularity).
-
-A **fillet** is a concave circular blend radius machined into that corner. By sweeping a cutting tool with a declared corner radius (here $R=2$, $R=5$, or $R=10\text{ mm}$), the load path turns gradually into the base rather than crowding through an abrupt notch. A larger fillet spreads the reaction force across more material and substantially lowers the local peak notch stress.
-
-### von Mises Equivalent Stress ($\sigma_{\text{vm}}$)
+### Equivalent stress
 In a real 3D solid, stress at any point cannot be captured by a single number. Force travels in three dimensions at once, creating three normal stresses ($\sigma_{xx}, \sigma_{yy}, \sigma_{zz}$) that pull or compress material, plus three shear stresses ($\tau_{xy}, \tau_{yz}, \tau_{zx}$) that slide adjacent planes past one another.
 
 The **von Mises equivalent stress** combines all six tensor components into one scalar value:
@@ -145,7 +149,7 @@ $$
 \sigma_{\text{vm}} = \sqrt{\frac{1}{2}\left[(\sigma_{xx}-\sigma_{yy})^2 + (\sigma_{yy}-\sigma_{zz})^2 + (\sigma_{zz}-\sigma_{xx})^2 + 6(\tau_{xy}^2 + \tau_{yz}^2 + \tau_{zx}^2)\right]}
 $$
 
-Physically, it represents the distortion energy (shear strain energy) trying to deform the material shape without changing its volume. For ductile metals like 7075 aluminum, yielding occurs primarily through shear slip along atomic crystal planes rather than hydrostatic pressure. The von Mises value allows us to compare complex multi-axial 3D stresses directly against a single standard material property: the uniaxial tensile yield strength ($\sigma_y = 503\text{ MPa}$ for 7075-T651). When $\sigma_{\text{vm}} < \sigma_y$, the material is predicted to remain in the elastic region.
+The result is an equivalent stress that I can compare with a uniaxial material test. I use the typical yield value only as a screening reference. The joint assumptions and the unresolved local stress limit what that comparison can tell me.
 
 ### Weak-Axis vs. Strong-Axis Bending
 The upright web is 40 mm wide but only 8 mm thick. When a load pushes downward on the pin (LC1), the web resists in compression along its 40 mm cross-section depth.
@@ -161,16 +165,14 @@ Because stiffness scales with the **cube** of the dimension in the bending direc
 ### Quadratic Tetrahedra (C3D10) vs. Linear Elements
 A finite element mesh breaks solid CAD geometry into small shapes. For complex aerospace brackets with curved holes and fillets, tetrahedral elements (four-sided pyramids) are used.
 
-A basic linear tetrahedron (C3D4) has only four corner nodes and assumes displacement varies linearly between them. This causes an artificial numerical problem known as **shear locking**, making the computer model artificially stiff and severely under-predicting bending deflection and local fillet stress.
-
-The solver in this study uses **quadratic tetrahedra (C3D10)**. Each element adds six mid-side nodes along its edges (10 nodes total), allowing element faces to curve and strain to vary linearly across each element. This captures steep stress gradients around the root fillet far more realistically.
+A four-node linear tetrahedron has a constant strain field within each element. A coarse mesh can therefore make a bending problem look too stiff. A quadratic tetrahedron adds a node on each edge, which lets displacement vary quadratically. Whether the mesh follows a curved fillet also depends on where those extra nodes are placed.
 
 ### Cosine Bearing Distribution
 Applying an external force to a single point node on a circular hole creates an artificial numerical spike (a point load singularity). In a real mechanical joint, a ground steel pin rests against the cylindrical bore surface, spreading its contact force across the lower 180 degrees.
 
 A **cosine bearing distribution** models this physical contact by setting normal surface pressure to $p(\theta) = p_0 \cos\theta$ at the bottom of the bore ($\theta = 0$) and tapering smoothly to zero at the horizontal parting line ($\theta = \pm 90^\circ$). This distributes the 2,000 N force realistically into the surrounding web without relying on a full nonlinear contact solver.
 
-## Open the investigation
+## Notebook and CAD files
 
 I documented the entire workflow in the companion notebook: geometry definition, hand calculations, governing equations, solver checks, result tables, convergence plots, and the radius study. It gives me a repeatable baseline where every line of math and numerical integration can be inspected directly:
 
@@ -179,42 +181,30 @@ I documented the entire workflow in the companion notebook: geometry definition,
 - [Download the notebook as plain Python](/Site/notebooks/aerospace-bracket/Bracket_Study.py)
 - Download exact nominal STEP CAD: [R2 blend](/Site/notebooks/aerospace-bracket/geometry/bracket_r2.step) · [R5 baseline](/Site/notebooks/aerospace-bracket/geometry/bracket_r5.step) · [R10 blend](/Site/notebooks/aerospace-bracket/geometry/bracket_r10.step)
 
-<div class="notebook-embed-wrapper" style="margin: 2rem 0; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: #fff;">
-  <div style="padding: 10px 16px; background: #f0f3ef; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-family: var(--mono); color: #233b43;">
-    <span><strong>INTERACTIVE NOTEBOOK VIEWER</strong> // Bracket_Study.html</span>
-    <a href="/Site/notebooks/aerospace-bracket/Bracket_Study.html" target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: #176b79;">Open Standalone Reader ↗</a>
-  </div>
-  <iframe
-    src="/Site/notebooks/aerospace-bracket/Bracket_Study.html"
-    title="Aerospace Mounting Bracket Scientific Notebook Reader"
-    width="100%"
-    height="750"
-    loading="lazy"
-    sandbox="allow-same-origin allow-downloads"
-    style="border: none; display: block; width: 100%;"
-  ></iframe>
-</div>
+<details class="notebook-embed-wrapper">
+  <summary>Read the Python notebook here</summary>
+  <iframe src="/Site/notebooks/aerospace-bracket/Bracket_Study.html" title="Python bracket study with code and results" width="100%" height="680" loading="lazy" sandbox="allow-same-origin allow-downloads"></iframe>
+</details>
 
-### Independent CAD & CalculiX Reproduction
+## Comparing the two solvers
 
-To make sure my Python solver was not producing convenient answers or algorithmic artifacts, I ran a complete second-opinion study using FreeCAD for parametric B-rep modeling, Gmsh for quadratic tetrahedral discretization (C3D10 elements), and CalculiX (`ccx` 2.23) for finite element solutions.
+For a second calculation, I rebuilt the solid in FreeCAD, meshed it with quadratic tetrahedra in Gmsh, and solved the load cases with CalculiX 2.23. Both models put the larger displacement in the sideways case. The numbers answer different questions.
 
-In practical terms, this was my check to ensure the numbers held up when run through an established solver used in industry:
+| Baseline R5 result | Python | CalculiX |
+| --- | --- | --- |
+| Side displacement | 0.1536 mm, load-weighted | 0.3958 mm, tip |
+| Downward stress | 15.1 MPa, central sample | 49.98 MPa, fillet peak |
+| Side stress | 40.4 MPa, central sample | 91.25 MPa, fillet peak |
 
-- **FreeCAD (Parametric B-rep CAD):** I rebuilt the bracket solid geometry from scratch using true mathematical curves and surfaces (boundary representation) rather than faceted polygons. Defining it parametrically means changing the fillet radius from 2 mm to 5 mm or 10 mm automatically rebuilds the clean CAD geometry.
-- **Gmsh (Quadratic Tetrahedral Meshing):** A solver cannot calculate stress on an infinitely smooth solid all at once; it has to divide the volume into thousands of small building blocks (elements). Gmsh sliced the bracket into four-sided pyramids (tetrahedra). I used **quadratic elements (C3D10)**, meaning each pyramid has points at its 4 corners plus 6 extra points along its edges (10 points total). Those extra mid-side points allow the element edges to curve smoothly under bending loads, avoiding the artificial stiffness that ruins simple 4-node linear meshes.
-- **CalculiX (`ccx` 2.23 FEA Solver):** An open-source finite element solver built around the same input syntax and equations as Abaqus (a primary commercial solver used in aerospace). I used it to clamp the bolt holes, apply the 2,000 N downward and 500 N sideways loads, and solve the resulting matrix equations to confirm deflection and peak root fillet stress independently.
+To check agreement quantitatively, I still need to compare the same displacement component at the same location and use matching stress samples. Comparing a peak with a regional sample cannot establish solver accuracy.
 
-Key comparisons and findings from my independent CalculiX verification:
-- **Baseline In-Plane Load (LC1, 2,000 N Downward):** The CalculiX quadratic solid solver produced a peak root fillet von Mises stress of 49.98 MPa with a four-mesh convergence study (displacements converged to within 1.07% between Mesh 3 and Mesh 4). At ultimate load (LC3, 3,000 N), the peak fillet stress reached 74.97 MPa.
-- **Lateral Web Bending (LC2, 500 N Sideways):** CalculiX confirmed the out-of-plane compliance vulnerability: the peak fillet stress reached 91.25 MPa and tip deflection was 0.3958 mm, corroborating that lateral loads dominate root stress and compliance.
-- **Fillet Stress Sensitivity:** Increasing the fillet radius from 2 mm to 5 mm and 10 mm decreased peak fillet stress from 81.53 MPa to 49.98 MPa and 30.47 MPa (a 62.6% stress reduction).
-- **Modal Vibration Extension (Modes 1–6):** A companion linear perturbation eigenvalue solve extracted the first six natural frequencies. Mode 1 (lateral weak-axis web bending) was found at 995.27 Hz, matching the Euler–Bernoulli cantilever analytical frequency (999.17 Hz) to within 0.39%.
-- **Verification Status:** While global compliance and modal frequencies demonstrate excellent convergence and theory alignment, local fillet stress across faceted vs. curved quadratic meshes continues to exhibit mesh-gradient sensitivity. The original &lt;2% stress convergence gate remains an active investigation before releasing this geometry for manufacturing.
+### What changed with radius?
 
-## What I want to tackle next
+In the 2,000 N downward CalculiX case, peak fillet stress went from 81.53 MPa at R2 to 49.98 MPa at R5 and 30.47 MPa at R10. That is a 62.6% decrease across the three radii. At R5 the factored 3,000 N case reached 74.97 MPa.
 
-This structural work started with the mounting bracket because its load path can be sketched and estimated by hand. Now that the static displacement baseline and modal frequencies are verified against independent solvers, there are clear next steps: first in structural mechanics, then moving into aerodynamics and compressible flow.
+The last two CalculiX meshes differed by 1.07% in displacement. The separate vibration run reported a first lateral mode at 995.27 Hz, within 0.39% of the 999.17 Hz beam estimate. The local stress check remains open.
+
+## Next experiments
 
 Next in structures is closing the local stress convergence gap: testing whether curved quadratic boundaries in Gmsh eliminate the stress-gradient sensitivity that flat-faceted elements produce around the root fillet. Interpreting the mode shapes beyond Mode 1 is also on deck, specifically examining how bolt preload and mounting plate stiffness shift the higher resonant frequencies.
 
@@ -224,14 +214,13 @@ That sets up the NACA 0012 study: taking published experimental wind tunnel pres
 
 Further down the road, the capstone is a converging-diverging rocket nozzle: starting with quasi-one-dimensional compressible gas dynamics (throat choking, area-Mach relations, and expansion ratios), followed by axisymmetric CFD to see how shock diamonds and boundary layer separation behave when ideal assumptions are relaxed.
 
-| Investigation | Scope | Status | Verification criteria | Current deliverable & next check |
-| --- | --- | --- | --- | --- |
-| **Foundational mechanics** | Baseline checks | **Completed** | Unit consistency, analytical beam reference, and repeatable numerical checks | 200 mm cantilever matches Euler-Bernoulli theory to 1.3%; rigid body, constant strain, and residual force balance checks verified. |
-| **Bracket solid study** | Static elasticity | **Completed** | Defined loads, multi-solver reproduction, and documented limitations | FreeCAD/Gmsh/CalculiX reproduction complete; displacement converged to 1.07%; fillet radius trade study and interactive 3D WebGL explorer live. |
-| **Vibration & stress boundary** | Dynamic extensions | **In Progress** | Interpreted mode shapes and resolved local fillet convergence | Eigenvalue solve extracted Modes 1-6; Mode 1 web bending (995.27 Hz) matches analytical theory to 0.39%; curved boundary quadratic stress convergence active. |
-| **CFD flow foundations** | Fluid mechanics | **Next Up** | Canonical cases with meaningful boundary conditions and convergence | Cavity recirculation and cylinder vortex shedding tutorials with grid convergence. |
-| **NACA 0012 airfoil** | External aerodynamics | **Planned** | Matched flow conditions and traceable experimental comparison | Lift, drag, and pressure coefficient correlation against published wind tunnel datasets and Hofstra experimental data. |
-| **Rocket nozzle** | Compressible flow | **Future Capstone** | Analytical gas dynamics followed by axisymmetric CFD | Quasi-1D isentropic throat-area calculations followed by nozzle expansion CFD. |
+| Study | Stage | Next check |
+| --- | --- | --- |
+| Beam and solid models | Baseline complete | Match sampling locations across solvers |
+| Vibration and fillet stress | In progress | Check mode shapes and refine the curved boundary |
+| Flow fundamentals | Next | Check grid convergence for cavity and cylinder flow |
+| NACA 0012 | Planned | Match wind tunnel conditions and compare pressures |
+| Nozzle flow | Planned | Compare area and Mach number predictions with CFD |
 
 ## The standard I want to keep
 

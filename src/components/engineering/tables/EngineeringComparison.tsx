@@ -31,11 +31,11 @@ export function EngineeringComparison({ config, className }: EngineeringComparis
     });
   };
 
-  const handleSort = (rowId: string) => {
-    if (sortBy === rowId) {
+  const handleSort = (columnId: string) => {
+    if (sortBy === columnId) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
-      setSortBy(rowId);
+      setSortBy(columnId);
       setSortDirection('asc');
     }
   };
@@ -43,7 +43,7 @@ export function EngineeringComparison({ config, className }: EngineeringComparis
   const sortedRows = useMemo(() => {
     const rows = [...config.rows];
     if (!sortBy) return rows;
-    const colIndex = rows.findIndex((r) => r.id === sortBy);
+    const colIndex = config.configurations.findIndex((column) => column.id === sortBy);
     if (colIndex < 0) return rows;
     rows.sort((a, b) => {
       const av = Number(a.values[colIndex]);
@@ -56,11 +56,11 @@ export function EngineeringComparison({ config, className }: EngineeringComparis
       return String(a.values[colIndex]).localeCompare(String(b.values[colIndex]));
     });
     return rows;
-  }, [config.rows, sortBy, sortDirection]);
+  }, [config.rows, config.configurations, sortBy, sortDirection]);
 
   const formatCell = (value: string | number, unit?: string): string => {
     if (typeof value === 'string') return value;
-    if (!isFiniteNumber(value)) return '—';
+    if (!isFiniteNumber(value)) return 'N/A';
     return formatResult({ value, unit, significantFigures: 4 }).value;
   };
 
@@ -88,12 +88,12 @@ export function EngineeringComparison({ config, className }: EngineeringComparis
     <section className={`eng-comparison ${className || ''}`} aria-label="Engineering comparison">
       <div className="eng-comparison-wrapper">
         <div className="eng-comparison-header">
-          <h4 className="eng-comparison-title">{config.title || 'Comparison'}</h4>
+          <h3 className="eng-comparison-title">{config.title || 'Comparison'}</h3>
           <button
             type="button"
             className="eng-comparison-export-btn"
             onClick={handleExportCsv}
-            aria-label="Export comparison as CSV"
+            aria-label="Export CSV of comparison"
           >
             Export CSV
           </button>
@@ -108,15 +108,14 @@ export function EngineeringComparison({ config, className }: EngineeringComparis
                   <th
                     key={cfg.id}
                     className={`eng-config-header ${cfg.id === referenceId ? 'eng-reference' : ''}`}
-                    onClick={() => handleSort(cfg.id)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSort(cfg.id)}
+                    scope="col"
+                    aria-sort={sortBy === cfg.id ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
                   >
-                    <span>{cfg.label}</span>
-                    {cfg.id === referenceId && (
-                      <span className="eng-reference-badge">Ref</span>
-                    )}
+                    <button type="button" onClick={() => handleSort(cfg.id)}>
+                      <span aria-hidden="true">{sortBy !== cfg.id ? '↕' : sortDirection === 'asc' ? '↑' : '↓'} </span>
+                      <span>{cfg.label}</span>
+                      {cfg.id === referenceId && <span className="eng-reference-badge">Ref</span>}
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -130,7 +129,7 @@ export function EngineeringComparison({ config, className }: EngineeringComparis
                     key={row.id}
                     className={`eng-comparison-row ${isAlt ? 'eng-row-alt' : ''}`}
                   >
-                    <td className="eng-property-cell">{renderMathText(row.label)}</td>
+                    <th scope="row" className="eng-property-cell">{renderMathText(row.label)}</th>
                     <td className="eng-unit-cell">{row.unit || '-'}</td>
                     {config.configurations.map((cfg, ci) => {
                       const isReference = cfg.id === referenceId;

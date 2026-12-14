@@ -64,7 +64,9 @@ export const dragPolarModel: EngineeringModel = {
   },
   compute(inputs) {
     const { cd0 = 0.02, e = 0.8, ar = 10, cl = 0.5 } = inputs;
-    const k = safeDivide(1, Math.PI * e * ar, 0);
+    const { span, area, inducedCorrection = 1 } = inputs;
+    const aspect = span !== undefined && area > 0 ? span * span / area : ar;
+    const k = safeDivide(inducedCorrection, Math.PI * e * aspect, 0);
     const cd = cd0 + k * cl * cl;
     return { cd: { value: safeResult(cd) }, k: { value: safeResult(k) } };
   },

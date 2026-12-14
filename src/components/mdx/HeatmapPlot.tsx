@@ -181,7 +181,7 @@ export const HeatmapPlot: React.FC<HeatmapPlotProps> = ({
     <div className={`eng-heatmap-container ${className}`}>
       {(title || description) && (
         <div className="eng-heatmap-header">
-          {title && <h4 className="eng-heatmap-title">{title}</h4>}
+          {title && <h3 className="eng-heatmap-title">{title}</h3>}
           {description && <p className="eng-heatmap-desc">{description}</p>}
         </div>
       )}

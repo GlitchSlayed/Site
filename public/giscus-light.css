@@ -170,7 +170,7 @@ main pre,
 /* Comment boxes & timeline cards */
 .gsc-comment {
   border: 1px solid #ddd7c8;
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: #ffffff;
   transition: border-color 0.18s ease;
 }
@@ -181,7 +181,7 @@ main pre,
 
 .gsc-comment-box {
   border: 1px solid #ddd7c8;
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: #ffffff;
 }
 
@@ -192,14 +192,14 @@ main pre,
 /* Text inputs & textareas */
 .gsc-comment-box-textarea {
   font-family: var(--gsc-font-sans);
-  border-radius: 6px;
+  border-radius: 2px;
   background-color: #efece3 !important;
 }
 
 /* Buttons */
 .gsc-comment-box-buttons button,
 .btn {
-  border-radius: 6px;
+  border-radius: 2px;
   font-weight: 550;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
@@ -216,7 +216,7 @@ textarea:focus-visible {
 /* Popovers & Reaction menus */
 .Popover-message {
   border: 1px solid #ddd7c8 !important;
-  border-radius: 8px !important;
+  border-radius: 2px !important;
   background-color: #ffffff !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
 }
@@ -239,8 +239,18 @@ main .gsc-loading-image {
 /* Editorial integration: serif comments, quiet controls, visible attribution. */
 .gsc-comment-content .markdown, .gsc-comment-content.markdown-body { font-family: 'Newsreader', Georgia, serif; font-size: 1.05rem; line-height: 1.7; }
 .gsc-header, .gsc-comment-header { font-family: 'Inter', system-ui, sans-serif; }
-.gsc-comment, .gsc-reply, .gsc-comment-box { border-radius: 3px; box-shadow: none; }
+.gsc-comment, .gsc-reply, .gsc-comment-box { border-radius: 0; box-shadow: none; }
 textarea { line-height: 1.65; }
 :focus-visible { outline: 2px solid var(--color-accent-fg); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.gsc-comment, .gsc-comment-box { border-top: 2px solid var(--color-fg-default); }
+.gsc-comment-box:focus-within { border-color: var(--color-accent-fg); }
+.gsc-comment-header, .gsc-comment-box-tabs {
+  background: var(--color-canvas-subtle);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.gsc-comment-author, .gsc-comment-box-tabs button, .gsc-comment-box-buttons button { font-weight: 600; }
+.gsc-comment-box-textarea { font-size: 1rem; line-height: 1.65; }
+.gsc-comment-content a { text-underline-offset: .2em; }

@@ -9,12 +9,14 @@ import { url, dateLabel } from '../config';
 export interface Props {
   project: any;
   featured?: boolean;
+  compact?: boolean;
 }
 
-const { project, featured = project.data.featured } = Astro.props;
+const { project, compact = false, featured = !compact && project.data.featured } = Astro.props;
+const Heading = compact ? "h3" : "h2";
 ---
 
-<a class:list={['project-card', { featured }]} href={url(`projects/${project.id}/`)}>
+<article class:list={['project-card', { featured }]}>
   {project.data.visualImage && ['asset','screenshot'].includes(project.data.visual) ? (
     <ProjectVisual
       variant={project.data.visual}
@@ -26,7 +28,7 @@ const { project, featured = project.data.featured } = Astro.props;
       animate={project.data.visualAnimate}
     />
   ) : (
-    <TechnicalPlate kind={project.data.drawing || project.data.art} />
+    <TechnicalPlate card caption={false} label={project.data.title} kind={project.data.drawing || project.data.art} />
   )}
   <div class="card-body">
     <div class="post-meta">
@@ -40,15 +42,20 @@ const { project, featured = project.data.featured } = Astro.props;
       <time class="project-date" datetime={project.data.date.toISOString()}>{dateLabel(project.data.date)}</time>
       <StatusBadge status={project.data.status} size="compact" />
     </div>
-    <h3>{project.data.title}<span class="card-arrow"><ArrowIcon /></span></h3>
+    <Heading><a href={url(`projects/${project.id}/`)}>{project.data.title}<span class="card-arrow"><ArrowIcon /></span></a></Heading>
     <p>{project.data.description}</p>
-    {project.data.engineering && <div class="card-next-check"><span class="small-label">Next check</span><p>{project.data.engineering.nextCheck}</p></div>}
+    {!compact && project.data.engineering && <div class="card-next-check"><span class="small-label">Next check</span><p>{project.data.engineering.nextCheck}</p></div>}
     {project.data.sample && <span class="sample-label">Sample project</span>}
     <div class="tag-list">{project.data.tags.map((tag: string) => <span>{tag}</span>)}</div>
   </div>
-</a>
+</article>
 
 <style>
+  .project-card { position: relative; }
+  .card-body a::after { content: ""; position: absolute; inset: 0; z-index: 3; }
+  .project-card:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .project-card:hover .card-body a, .card-body a:focus-visible { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
+
   .project-card {
     display: flex;
     flex-direction: column;
@@ -106,7 +113,7 @@ const { project, featured = project.data.featured } = Astro.props;
     align-items: center;
     gap: 4px;
     padding: 2px 6px;
-    font-size: 8.5px;
+    font-size: 11px;
     font-family: var(--mono);
     font-weight: 500;
     letter-spacing: 0.6px;

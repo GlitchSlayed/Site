@@ -62,14 +62,14 @@ html[data-texture='off'] .technical-plate-field {
   gap:.3rem;
   border-top:1px solid var(--border-strong);
   padding:.8rem 1.1rem;
-  font-size:.7rem;
+  font-size:.82rem;
   line-height:1.55;
   background:var(--background);
   color:var(--muted)
 }
 
 .technical-plate figcaption>span:first-child {
-  font:500 .64rem/1.5 var(--mono);
+  font:500 .75rem/1.5 var(--mono);
   letter-spacing:.04em;
   color:var(--foreground)
 }
@@ -116,43 +116,6 @@ html[data-texture='off'] .technical-plate-field {
 
 .engineering-mark {
   flex-shrink:0
-}
-
-.question-board {
-  padding-block:2rem 3rem;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 350px;
-}
-
-.question-board>div:last-child {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:0 2.5rem
-}
-
-.question-board article {
-  padding:1.5rem 0;
-  border-top:1px solid var(--border-strong)
-}
-
-.question-board h3 {
-  font:400 1.6rem/1.25 var(--serif);
-  margin:.7rem 0
-}
-
-.question-board h3 a:hover {
-  color:var(--accent)
-}
-
-.question-board article>p {
-  font-size:.85rem;
-  color:var(--muted);
-  max-width:55ch
-}
-
-.question-board article>p>span {
-  font-weight:600;
-  color:var(--foreground)
 }
 
 .engineering-brief {
@@ -214,26 +177,6 @@ html[data-texture='off'] .technical-plate-field {
 
 .brief-next dt {
   color:var(--accent)
-}
-
-.project-drawing-detail {
-  margin-block:2rem;
-  border:1px solid var(--border-strong)
-}
-
-.project-drawing-detail>summary {
-  padding:1rem
-}
-
-.project-drawing-detail>summary span {
-  margin-left:1rem;
-  font: .7rem var(--mono);
-  color:var(--muted)
-}
-
-.project-drawing-detail .technical-plate {
-  max-width:60rem;
-  margin-inline:auto
 }
 
 .register-view {
@@ -390,22 +333,9 @@ html[data-texture='off'] .technical-plate-field {
 }
 
 @media(max-width:600px) {
-  .question-board>div:last-child {
-    grid-template-columns:minmax(0,1fr)
-  }
-
   .engineering-brief dl>div {
     grid-template-columns:minmax(0,1fr);
     gap:.4rem
-  }
-
-  .project-drawing-detail>summary span {
-    display:block;
-    margin: .3rem 0 0
-  }
-
-  .technical-plate figcaption {
-    font-size:.67rem
   }
 
 }
@@ -419,4 +349,30 @@ html[data-texture='off'] .technical-plate-field {
     background-image:none
   }
 
+}
+
+.project-card .card-body :is(h2,h3) {
+  font:400 clamp(1.45rem,2.2vw,1.9rem)/1.14 var(--serif-display);
+  letter-spacing:-.025em;
+}
+.project-card .post-meta {font-size:.75rem;gap:.5rem .8rem;margin-bottom:1rem}
+.project-card .tag-list span {font-size:.75rem}
+.project-card .card-body > p {margin-top:0}
+@media(max-width:480px) {
+  .project-card .card-body {padding:1rem}
+  .register-view button {padding:.7rem .5rem}
+}
+
+/* The card and the full-size sheet share the same drafting stock. */
+:root {--plate-paper:#f3eddd;--plate-ink:#34322c;--plate-accent:#af3d19;--plate-faint:#aaa18d}
+.technical-plate-field {
+  --ruling:color-mix(in srgb,var(--plate-ink) 7%,transparent);
+  background-image:linear-gradient(var(--ruling) 1px,transparent 1px),linear-gradient(90deg,var(--ruling) 1px,transparent 1px);
+  background-size:4% 6.6667%;
+}
+.technical-plate-card .technical-plate-field {aspect-ratio:5/3;display:grid;place-items:center}
+.technical-plate-card .technical-plate-field > :is(svg,img) {width:100%;height:100%;object-fit:contain;position:absolute}
+.technical-plate-card .technical-plate-field > svg {transition:transform .26s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .project-card:hover .technical-plate-card svg {transform:scale(1.035)}
 }

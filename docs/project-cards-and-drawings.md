@@ -2,11 +2,13 @@
 
 This document explains how project card drawings work on the homepage and projects catalogue, how the fallback system behaves, and how to swap or add drawings for new projects.
 
+For a reusable illustration set `drawing: bearing`, `drawing: circuit`, or `drawing: satellite` in project frontmatter. The library also includes `printer`, `rotor`, and `strata`. Pass `card` to `TechnicalPlate` for the thumbnail composition. Omit it for the detailed plate on article pages.
+
 ---
 
 ## 1. How Project Cards Work
 
-Every project card on the **Home page** (`Selected work`) and the **Projects catalogue** (`/projects/`) renders an illustrative technical drawing plate above the project title and metadata:
+Every project card on the **Home page** (`Selected projects`) and the **Projects catalogue** (`/projects/`) renders an illustrative technical drawing plate above the project title and metadata:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -125,4 +127,4 @@ In the project frontmatter, set:
 ```yaml
 featured: true
 ```
-The project with `featured: true` and the newest `date` is selected as the lead project on the home page (`src/pages/index.astro`), displaying its technical card prominently under **Selected work / On my workbench**.
+The project with `featured: true` and the newest `date` is selected as the lead project on the home page (`src/pages/index.astro`), displaying its technical card prominently under **Selected projects / On my workbench**.

@@ -14,6 +14,15 @@ describe('technical cover geometry', () => {
   const maximum=camber.reduce((a,b)=>b[1]>a[1]?b:a);
   expect(maximum[0]).toBeCloseTo(.4,1);expect(maximum[1]).toBeCloseTo(.04,3);
  });
+ it("renders distinct labelled project and fallback illustrations", () => {
+   const kinds = ["bracket","bwb","airfoils","strata","uki","gofr","bearing","circuit","satellite"] as const;
+   const illustrations = kinds.map(kind => {
+     const svg = drawingSvg(kind, "sample", undefined, true);
+     expect(svg).toMatch(/role="img" aria-label="[^"]+"/);
+     return svg.split("</style>")[1];
+   });
+   expect(new Set(illustrations).size).toBe(kinds.length);
+ });
  it('isolates SVG styling when the same plate appears more than once', () => {
   for(const kind of Object.keys(drawingInfo) as Array<keyof typeof drawingInfo>){
    expect(drawingSvg(kind,'first')).toContain('id="drawing-first"');

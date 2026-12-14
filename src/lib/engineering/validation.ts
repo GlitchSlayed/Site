@@ -71,7 +71,7 @@ export function significantFigures(value: number, sigFigs: number): number {
 }
 
 export function formatEngineering(value: number, sigFigs = 3): string {
-  if (!isFiniteNumber(value)) return '—';
+  if (!isFiniteNumber(value)) return 'N/A';
   if (value === 0) return '0';
   const abs = Math.abs(value);
   const exponent = Math.floor(Math.log10(abs) / 3) * 3;

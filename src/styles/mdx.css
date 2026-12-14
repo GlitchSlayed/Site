@@ -16,8 +16,8 @@
 }
 .prose .mdx-block-label,
 .mdx-block-label { font: 500 .72rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 .6rem !important; }
-.prose .mdx-note h4,
-.mdx-note h4 { font: 400 1.45rem/1.3 var(--serif-display); margin: 0 0 .8rem !important; padding-bottom: 0 !important; border-bottom: none !important; text-wrap: balance; }
+.prose .mdx-note h3,
+.mdx-note h3 { font: 400 1.45rem/1.3 var(--serif-display); margin: 0 0 .8rem !important; padding-bottom: 0 !important; border-bottom: none !important; text-wrap: balance; }
 .mdx-note > div > :last-child { margin-bottom: 0; }
 .mdx-equation-math { overflow-x: auto; padding-block: 1rem; font-size: 1.3em; }
 .mdx-equation figcaption { font: 1rem/1.6 var(--serif); text-wrap: pretty; }
@@ -61,3 +61,112 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Technical sheets share a heavy top rule, paper headers and square controls. */
+:is(.eng-demo-controls, .eng-comparison-wrapper, .eng-data-table-wrapper,
+    .eng-param-playground, .eng-notebook-cell, .eng-heatmap-container, .eng-plot,
+    .eng-viewer, .eng-metric-card, .mdx-note, .mdx-equation, .mdx-measurement,
+    .eng-demo-assumptions, .eng-equation-explorer)[class] {
+  border:1px solid var(--border-strong);
+  border-top:2px solid var(--foreground);
+  border-radius:0;
+  box-shadow:none;
+  min-width:0;
+  color:var(--foreground);
+}
+:is(.eng-plot, .eng-data-table-wrapper, .eng-param-playground, .eng-comparison-wrapper,
+    .eng-notebook-cell, .eng-demo-controls, .eng-heatmap-container, .eng-metric-card) {
+  background:var(--surface);
+}
+:is(.eng-demo,.eng-plot,.eng-viewer,.eng-notebook-cell,.eng-param-playground,
+    .eng-data-table-wrapper,.eng-comparison-wrapper,.eng-heatmap-container) :is(button,select,input) {
+  border-radius:2px;
+  font-variant-numeric:tabular-nums;
+}
+:is(.eng-comparison-header,.eng-table-toolbar,.eng-cell-header,.eng-playground-header,.eng-heatmap-header) {
+  background:var(--plate-paper);
+  border-bottom:1px solid var(--border-strong);
+  padding:1rem;
+  flex-wrap:wrap;
+}
+:is(.eng-plot-header-main,.eng-table-actions,.eng-comparison-actions,.eng-cell-actions) {
+  flex-wrap:wrap;max-width:100%;min-width:0;
+}
+:is(.eng-table-search,.eng-table-search-input,.eng-table-info) {min-width:0;max-width:100%}
+.prose :is(.eng-comparison-title,.eng-table-title,.eng-plot-title,.eng-cell-title,.eng-playground-title,
+  .eng-heatmap-title,.eng-equation-title,.eng-demo-assumptions h3,.mdx-note h3) {
+  font:400 clamp(1.28rem,2vw,1.65rem)/1.16 var(--serif-display);
+  letter-spacing:-.025em;
+  color:var(--foreground);
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  margin:0 !important;
+  padding:0 !important;
+  border:none !important;
+}
+.prose :is(.eng-plot-description,.eng-table-desc,.eng-demo-purpose,.eng-heatmap-desc,
+   .eng-playground-desc,.eng-metric-desc,.eng-comparison-note,.eng-parameter-description) {
+  font:400 .91rem/1.5 var(--sans);
+  color:var(--foreground-soft);
+  margin:.45rem 0 0;
+}
+.prose :is(.mdx-block-label,.eng-metric-label,.eng-preset-label,.eng-parameters-label,.eng-demo-badge-text,
+    .eng-cell-prompt,.eng-result-label) {
+  font:600 .75rem/1.4 var(--mono);letter-spacing:.065em;text-transform:uppercase;color:var(--accent);
+}
+.prose :is(.eng-parameter-label,.eng-param-name,.eng-playground-presets,.eng-preset-pill,.eng-demo-viz-tab) {
+  font:600 .875rem/1.4 var(--sans);
+}
+.eng-parameter-set .eng-parameter-control {border-top:1px solid var(--border);padding-top:.75rem}
+.eng-demo .eng-parameter-description {font-size:.81rem;color:var(--muted)}
+.eng-demo .eng-parameter-inputs input[type=text] {font:500 .85rem var(--mono);border-color:var(--subtle)}
+.eng-demo .eng-demo-viz-tabs {padding:0;border:0;background:transparent;gap:.35rem}
+.eng-demo .eng-demo-viz-tab {border:1px solid var(--border-strong);padding:.6rem .8rem}
+.eng-demo .eng-demo-viz-tab[aria-pressed=true],.eng-preset-selector .eng-preset-pill[aria-pressed=true],
+.eng-preset-buttons .eng-preset-chip.active,.eng-viewer .eng-viewer-model-btn.active {
+  background:var(--foreground);color:var(--background);border-color:var(--foreground);
+}
+.eng-demo .eng-demo-scenario-btn {font-size:.84rem}
+:is(.eng-table-export-btn,.eng-comparison-export-btn,.eng-cell-copy-btn,.eng-cell-toggle-btn,
+    .eng-preset-reset,.eng-playground-reset-all,.eng-page-btn,.eng-preset-chip,.eng-preset-pill)[class] {
+  font:500 .8rem/1.4 var(--sans);min-height:36px;padding:.45rem .7rem;
+}
+.eng-demo .eng-equation-explorer {display:flex;flex-wrap:wrap;background:var(--plate-paper);align-items:center}
+.eng-demo .eng-equation,.eng-demo .eng-equation-body--result-only .eng-equation-result {
+  margin:0;border:none;border-radius:0;background:transparent;padding:1rem;
+}
+.eng-demo .eng-equation {flex:1 1 15rem;min-width:0}
+.eng-demo .eng-equation-body {flex:1 1 12rem;min-width:0}
+.eng-plot .eng-plot-modebar {box-shadow:none;border-radius:0}
+.eng-plot .eng-plot-readout {border-radius:0;background:var(--plate-paper)}
+.eng-plot .eng-samples summary {font-weight:600;padding-block:.55rem}
+.eng-plot .eng-plot-viewport {border-radius:0}
+.prose :is(.eng-comparison-table,.eng-data-table) :is(td,th) {
+  font-size:.875rem;line-height:1.45;padding:.8rem;letter-spacing:normal;
+}
+.prose :is(.eng-comparison-table,.eng-data-table) th {font-weight:600;text-transform:none}
+.prose :is(.eng-comparison-table,.eng-data-table) tbody tr:nth-child(even) td {
+  background:color-mix(in srgb,var(--plate-paper) 45%,transparent);
+}
+.prose .mdx-note {border-top:1px solid var(--border-strong);border-left:5px solid var(--accent)}
+.prose .mdx-note-limitation {border-left:7px double var(--accent)}
+.prose :is(.mdx-note,.mdx-equation,.mdx-measurement,.eng-metric-card) {background:var(--plate-paper)}
+.eng-metric-card .eng-metric-val,.mdx-measurement .mdx-measurement-value {color:var(--accent);font-weight:500}
+.prose > .katex-display, .prose > p > .katex-display {
+  padding:1.1rem .85rem;background:var(--plate-paper);border-left:3px solid var(--accent);
+}
+.prose .mdx-tooltip-trigger {text-decoration:underline dotted var(--accent) 2px;text-underline-offset:.22em}
+@media(max-width:540px) {
+  :is(.eng-demo-controls,.eng-plot,.eng-param-playground,.eng-heatmap-container)[class] {padding:.85rem}
+  .eng-demo .eng-demo-viz-tab {flex:1 1 7rem}
+  .eng-demo .eng-parameter-grid .eng-parameter-set {gap:.6rem}
+}
+.eng-plot .eng-plot-readout-idle {opacity:1}
+.eng-plot .eng-plot-readout-hint {font-size:.82rem;color:var(--foreground-soft)}
+.eng-data-table .eng-status-chip {
+  white-space:nowrap;letter-spacing:.015em;font:500 .75rem var(--mono);
+  border-radius:0;background:var(--plate-paper);border-color:var(--border-strong);color:var(--foreground);
+}
+.prose .eng-cell-code-container pre {margin:0;border:0;border-radius:0;font-size:.88rem}
+.eng-cell-output-prompt .prompt-label.out {color:var(--accent)}
+.eng-cell-header {gap:.8rem}

@@ -49,7 +49,7 @@ function createOverlay(): HTMLElement {
     <div class="site-tooltip-arrow"></div>
   `;
 
-  document.body.appendChild(el);
+  (document.querySelector("main") ?? document.body).appendChild(el);
 
   titleEl = el.querySelector('.site-tooltip-title');
   shortcutEl = el.querySelector('.site-tooltip-shortcut');

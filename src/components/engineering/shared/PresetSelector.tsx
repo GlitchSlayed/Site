@@ -1,5 +1,5 @@
 // Preset selector: applies a named configuration of parameter values.
-import { useState } from 'react';
+import { useScopeSnapshot } from './useScopedParameter';
 import type { EngineeringModel } from '../../../lib/engineering/types';
 import { setParameter } from '../../../lib/engineering/scopedState';
 
@@ -22,7 +22,10 @@ function formatPresetLabel(id: string): string {
 export function PresetSelector({ model, scopeId, label = 'Configuration' }: PresetSelectorProps) {
   const presets = model.presets;
   const presetIds = presets ? Object.keys(presets) : [];
-  const [active, setActive] = useState<string | null>(presetIds[0] ?? null);
+  const inputs = useScopeSnapshot(scopeId);
+  const active = presetIds.find(id => model.parameters.every(param =>
+    (inputs[param.id] ?? param.defaultValue) === presets![id][param.id]
+  ));
 
   if (presetIds.length === 0) return null;
 
@@ -35,7 +38,6 @@ export function PresetSelector({ model, scopeId, label = 'Configuration' }: Pres
         setParameter(scopeId, paramId, Number(value));
       }
     }
-    setActive(presetId);
   };
 
   return (
@@ -49,22 +51,20 @@ export function PresetSelector({ model, scopeId, label = 'Configuration' }: Pres
             for (const param of model.parameters) {
               setParameter(scopeId, param.id, param.defaultValue);
             }
-            setActive(presetIds[0] ?? null);
           }}
           aria-label="Reset all parameters to defaults"
         >
           ↺ Reset
         </button>
       </div>
-      <div className="eng-preset-pills" role="tablist">
+      <div className="eng-preset-pills" role="group" aria-label="Parameter presets">
         {presetIds.map((id) => (
           <button
             key={id}
             type="button"
             className={`eng-preset-pill ${active === id ? 'eng-preset-pill-active' : ''}`}
             onClick={() => handleApply(id)}
-            role="tab"
-            aria-selected={active === id}
+            aria-pressed={active === id}
           >
             {formatPresetLabel(id)}
           </button>

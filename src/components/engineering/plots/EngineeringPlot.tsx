@@ -121,7 +121,7 @@ function colorWithAlpha(color: string, alpha: number): string {
 /** Format a value for an axis tick or cursor readout.
  *  Never exceeds 5 decimal places; trailing zeros are trimmed. */
 function formatAxisValue(val: number, unit: string | undefined, sigFigs: number): string {
-  if (!isFiniteNumber(val)) return '—';
+  if (!isFiniteNumber(val)) return 'N/A';
   if (val === 0) return unit && unit !== '-' ? `0 [${unit}]` : '0';
   const numStr = formatNumber(val, { sigFigs, thousands: true });
   return unit && unit !== '-' ? `${numStr} [${unit}]` : numStr;
@@ -961,6 +961,36 @@ export function EngineeringPlot({
     inst.setSize?.({ width: box.clientWidth, height: resizeHeightRef.current });
   };
 
+  // A pinned value belongs to a particular sweep and scenario.
+  useEffect(() => {
+    setInspection(prev => prev.primary || prev.comparison ? { primary: null, comparison: null } : prev);
+  }, [config.series]);
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const pinPoint = useCallback(
+    (bestSeries: number, nearestIdx: number, kind: 'primary' | 'comparison') => {
+      const spec = config.series[bestSeries];
+      const xData = spec?.x;
+      if (!spec || !isFiniteNumber(xData[nearestIdx]) || !isFiniteNumber(spec.y[nearestIdx])) return;
+
+      setInspection((prev) => {
+        const next = { ...prev };
+        const point: InspectionPoint = {
+          x: xData[nearestIdx],
+          y: spec.y[nearestIdx],
+          seriesIndex: bestSeries,
+          seriesLabel: spec.label ?? 'Series',
+          xText: formatAxisValue(xData[nearestIdx], config.xAxis.unit, sigFigs),
+          yText: formatAxisValue(spec.y[nearestIdx], config.yAxis.unit, sigFigs),
+        };
+        if (kind === 'comparison') next.comparison = point;
+        else next.primary = point;
+        return next;
+      });
+      onPointSelect?.(xData[nearestIdx], spec.y[nearestIdx], bestSeries, kind);
+    },
+    [config.series, config.xAxis.unit, config.yAxis.unit, sigFigs, onPointSelect],
+  );
+
   const handleContainerClick = useCallback(
     (event: MouseEvent) => {
       const inst = chartInstanceRef.current;
@@ -1020,27 +1050,9 @@ export function EngineeringPlot({
         }
       }
 
-      const spec = series[bestSeries];
-      if (!spec || !isFiniteNumber(spec.y[nearestIdx])) return;
-
-      const kind = event.shiftKey ? 'comparison' : 'primary';
-      setInspection((prev) => {
-        const next = { ...prev };
-        const point: InspectionPoint = {
-          x: xData[nearestIdx],
-          y: spec.y[nearestIdx],
-          seriesIndex: bestSeries,
-          seriesLabel: spec.label ?? 'Series',
-          xText: formatAxisValue(xData[nearestIdx], config.xAxis.unit, sigFigs),
-          yText: formatAxisValue(spec.y[nearestIdx], config.yAxis.unit, sigFigs),
-        };
-        if (kind === 'comparison') next.comparison = point;
-        else next.primary = point;
-        return next;
-      });
-      onPointSelect?.(xData[nearestIdx], spec.y[nearestIdx], bestSeries, kind);
+      pinPoint(bestSeries, nearestIdx, event.shiftKey ? 'comparison' : 'primary');
     },
-    [inspectable, interactionMode, inspectorSeriesIndex, config.series, seriesVisibility, sigFigs, onPointSelect],
+    [inspectable, interactionMode, inspectorSeriesIndex, config.series, seriesVisibility, pinPoint],
   );
 
   const handlePanDown = useCallback(
@@ -1401,7 +1413,7 @@ export function EngineeringPlot({
 
   if (!loaded) {
     return (
-      <div className={`eng-plot eng-plot-loading ${className || ''}`} style={{ height }} aria-label="Plot loading">
+      <div className={`eng-plot eng-plot-loading ${className || ''}`} style={{ height }} role="status" aria-label="Plot loading">
         <p>Loading plot…</p>
       </div>
     );
@@ -1412,7 +1424,7 @@ export function EngineeringPlot({
   const renderModebar = () => (
     <div
       className={`eng-plot-modebar eng-modebar-${toolbar} ${showExportMenu ? 'has-open-menu' : ''}`}
-      role="toolbar"
+      role="group"
       aria-label="Plot controls"
     >
       {toolbar !== 'minimal' && (
@@ -1422,7 +1434,6 @@ export function EngineeringPlot({
             className={`eng-modebar-btn eng-plot-mode-btn ${interactionMode === 'zoom' ? 'eng-modebar-active eng-plot-mode-active' : ''}`}
             onClick={() => setInteractionMode(interactionMode === 'zoom' ? 'inspect' : 'zoom')}
             data-tooltip="Box Zoom"
-            data-tooltip-shortcut="Z"
             data-tooltip-subtitle="Click and drag to zoom into a region"
             data-tooltip-pos="bottom"
             aria-label="Box Zoom"
@@ -1436,7 +1447,6 @@ export function EngineeringPlot({
             className={`eng-modebar-btn eng-plot-mode-btn ${interactionMode === 'pan' ? 'eng-modebar-active eng-plot-mode-active' : ''}`}
             onClick={() => setInteractionMode(interactionMode === 'pan' ? 'inspect' : 'pan')}
             data-tooltip="Pan View"
-            data-tooltip-shortcut="P"
             data-tooltip-subtitle="Click and drag to pan across axes"
             data-tooltip-pos="bottom"
             aria-label="Pan"
@@ -1496,7 +1506,7 @@ export function EngineeringPlot({
           type="button"
           className={`eng-modebar-btn eng-plot-settings-btn ${showSettings ? 'eng-modebar-active' : ''}`}
           aria-expanded={showSettings}
-          aria-controls={settingsPanelId}
+          aria-controls={showSettings ? settingsPanelId : undefined}
           onClick={() => setShowSettings((value) => !value)}
           data-tooltip="Plot Settings"
           data-tooltip-subtitle="Grid, lines, markers, glow & precision"
@@ -1507,7 +1517,16 @@ export function EngineeringPlot({
           <span className="eng-modebar-sr">Graph Settings ⚙</span>
         </button>
 
-        <div className="eng-modebar-export-wrapper" ref={exportMenuRef}>
+        <div className="eng-modebar-export-wrapper" ref={exportMenuRef}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setShowExportMenu(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && showExportMenu) {
+              setShowExportMenu(false);
+              event.currentTarget.querySelector('button')?.focus();
+            }
+          }}>
           <button
             type="button"
             className={`eng-modebar-btn ${showExportMenu ? 'eng-modebar-active' : ''}`}
@@ -1516,7 +1535,6 @@ export function EngineeringPlot({
             data-tooltip-subtitle="Download high-resolution PNG or CSV"
             data-tooltip-pos="bottom"
             aria-label="Export options"
-            aria-haspopup="true"
             aria-expanded={showExportMenu}
           >
             <DownloadIcon />
@@ -1524,28 +1542,26 @@ export function EngineeringPlot({
           </button>
 
           {showExportMenu && (
-            <div className="eng-modebar-popover" role="menu">
+            <div className="eng-modebar-popover">
               <button
                 type="button"
-                role="menuitem"
                 className="eng-popover-item"
                 onClick={() => {
                   handleExportPng();
                   setShowExportMenu(false);
                 }}
-                aria-label="Export plot as PNG"
+                aria-label="Export PNG of plot"
               >
                 Export PNG
               </button>
               <button
                 type="button"
-                role="menuitem"
                 className="eng-popover-item"
                 onClick={() => {
                   handleExportCsv();
                   setShowExportMenu(false);
                 }}
-                aria-label="Export data as CSV"
+                aria-label="Export CSV of plot data"
               >
                 Export CSV
               </button>
@@ -1558,6 +1574,8 @@ export function EngineeringPlot({
 
   const xUnit = config.xAxis.unit && config.xAxis.unit !== '-' ? config.xAxis.unit : '';
   const yUnit = config.yAxis.unit && config.yAxis.unit !== '-' ? config.yAxis.unit : '';
+  const samples = config.series[0]?.x ?? [];
+  const sample = Math.min(sampleIndex, samples.length - 1);
   const hasDimensionalUnits = Boolean(xUnit || yUnit);
 
   return (
@@ -1574,9 +1592,9 @@ export function EngineeringPlot({
         </div>
         {hasDimensionalUnits && (
           <div className="eng-plot-units">
-            {xUnit ? `${renderMathText(config.xAxis.title)} [${xUnit}]` : renderMathText(config.xAxis.title)}
+            {renderMathText(config.xAxis.title)}{xUnit && ` [${xUnit}]`}
             &nbsp;·&nbsp;
-            {yUnit ? `${renderMathText(config.yAxis.title)} [${yUnit}]` : renderMathText(config.yAxis.title)}
+            {renderMathText(config.yAxis.title)}{yUnit && ` [${yUnit}]`}
           </div>
         )}
         {config.description && <p className="eng-plot-description">{renderMathText(config.description)}</p>}
@@ -1584,7 +1602,7 @@ export function EngineeringPlot({
 
       <div
         className={`eng-plot-viewport mode-${interactionMode}`}
-        role="region"
+        role="group"
         aria-label={config.title || 'Engineering plot'}
         onDoubleClick={handleResetView}
         title="Double-click chart to reset view"
@@ -1622,10 +1640,36 @@ export function EngineeringPlot({
         </div>
       )}
 
+      {samples.length > 0 && (
+        <details className="eng-samples">
+          <summary>Inspect plot data</summary>
+          <label>
+            {renderMathText(config.xAxis.title)} · {formatAxisValue(samples[sample], xUnit, sigFigs)}
+            <input type="range" min={0} max={samples.length - 1} value={sample}
+              aria-label={config.xAxis.title}
+              aria-valuetext={formatAxisValue(samples[sample], xUnit, sigFigs)}
+              onChange={event => setSampleIndex(event.target.valueAsNumber)} />
+          </label>
+          <div aria-live="polite" aria-atomic="true">
+            {config.series.map((series,i) => {
+              if (seriesVisibility[series.id] === false) return null;
+              const value = series.y[sample];
+              return <div key={series.id}>
+                {renderMathText(series.label)} · {isFiniteNumber(value) ? formatAxisValue(value, yUnit, sigFigs) : 'No measurement'}
+                {inspectable && isFiniteNumber(value) && <>
+                  <button type="button" aria-label={`Pin ${series.label}`} onClick={() => pinPoint(i,sample,'primary')}>Pin</button>
+                  <button type="button" aria-label={`Compare ${series.label}`} onClick={() => pinPoint(i,sample,'comparison')}>Compare</button>
+                </>}
+              </div>;
+            })}
+          </div>
+        </details>
+      )}
+
       {showSettings && (
         <div id={settingsPanelId} className="eng-plot-settings-panel" role="region" aria-label="Graph settings">
           <div className="eng-plot-settings-section">
-            <h4 className="eng-plot-settings-section-title">Axes</h4>
+            <h3 className="eng-plot-settings-section-title">Axes</h3>
             <div className="eng-plot-settings-row">
               <label>
                 <input
@@ -1653,32 +1697,36 @@ export function EngineeringPlot({
               </label>
             </div>
             <div className="eng-plot-settings-row">
-              <label className="eng-plot-settings-label">X min</label>
+              <label className="eng-plot-settings-label" htmlFor={`${settingsPanelId}-x-min`}>X min</label>
               <input
+                id={`${settingsPanelId}-x-min`}
                 type="number"
                 value={xMin ?? ''}
                 onChange={(e) => setXMin(e.target.value === '' ? null : Number(e.target.value))}
                 className="eng-plot-settings-input"
                 placeholder="auto"
               />
-              <label className="eng-plot-settings-label">X max</label>
+              <label className="eng-plot-settings-label" htmlFor={`${settingsPanelId}-x-max`}>X max</label>
               <input
+                id={`${settingsPanelId}-x-max`}
                 type="number"
                 value={xMax ?? ''}
                 onChange={(e) => setXMax(e.target.value === '' ? null : Number(e.target.value))}
                 className="eng-plot-settings-input"
                 placeholder="auto"
               />
-              <label className="eng-plot-settings-label">Y min</label>
+              <label className="eng-plot-settings-label" htmlFor={`${settingsPanelId}-y-min`}>Y min</label>
               <input
+                id={`${settingsPanelId}-y-min`}
                 type="number"
                 value={yMin ?? ''}
                 onChange={(e) => setYMin(e.target.value === '' ? null : Number(e.target.value))}
                 className="eng-plot-settings-input"
                 placeholder="auto"
               />
-              <label className="eng-plot-settings-label">Y max</label>
+              <label className="eng-plot-settings-label" htmlFor={`${settingsPanelId}-y-max`}>Y max</label>
               <input
+                id={`${settingsPanelId}-y-max`}
                 type="number"
                 value={yMax ?? ''}
                 onChange={(e) => setYMax(e.target.value === '' ? null : Number(e.target.value))}
@@ -1689,7 +1737,7 @@ export function EngineeringPlot({
           </div>
 
           <div className="eng-plot-settings-section">
-            <h4 className="eng-plot-settings-section-title">Appearance</h4>
+            <h3 className="eng-plot-settings-section-title">Appearance</h3>
             <div className="eng-plot-settings-row">
               <label>
                 <input
@@ -1699,8 +1747,9 @@ export function EngineeringPlot({
                 />
                 Show data markers
               </label>
-              <label className="eng-plot-settings-label">Line thickness</label>
+              <label className="eng-plot-settings-label" htmlFor={`${settingsPanelId}-line-thickness`}>Line thickness</label>
               <input
+                id={`${settingsPanelId}-line-thickness`}
                 type="range"
                 min="1"
                 max="6"
@@ -1736,8 +1785,9 @@ export function EngineeringPlot({
               </label>
             </div>
             <div className="eng-plot-settings-row">
-              <label className="eng-plot-settings-label">Precision</label>
+              <label className="eng-plot-settings-label" htmlFor={`${settingsPanelId}-precision`}>Precision</label>
               <select
+                id={`${settingsPanelId}-precision`}
                 value={sigFigs}
                 onChange={(e) => setSigFigs(Number(e.target.value) as Precision)}
                 className="eng-plot-settings-select"
@@ -1752,7 +1802,7 @@ export function EngineeringPlot({
           </div>
 
           <div className="eng-plot-settings-section">
-            <h4 className="eng-plot-settings-section-title">Series visibility</h4>
+            <h3 className="eng-plot-settings-section-title">Series visibility</h3>
             <div className="eng-plot-settings-series">
               {config.series.map((series) => (
                 <label key={series.id} className="eng-plot-settings-series-label">
@@ -1778,7 +1828,7 @@ export function EngineeringPlot({
 
           {datasetRange && (
             <div className="eng-plot-settings-section">
-              <h4 className="eng-plot-settings-section-title">Data</h4>
+              <h3 className="eng-plot-settings-section-title">Data</h3>
               <div className="eng-plot-settings-row">
                 <span className="eng-plot-settings-label">X range:</span>
                 <span className="eng-plot-settings-value">
@@ -1817,9 +1867,9 @@ export function EngineeringPlot({
         {datasetRange && (
           <>
             <span className="eng-plot-footer-label">X:</span>
-            <span className="eng-plot-footer-value">{formatAxisValue(datasetRange.xMin, config.xAxis.unit, sigFigs)} — {formatAxisValue(datasetRange.xMax, config.xAxis.unit, sigFigs)}</span>
+            <span className="eng-plot-footer-value">{formatAxisValue(datasetRange.xMin, config.xAxis.unit, sigFigs)} to {formatAxisValue(datasetRange.xMax, config.xAxis.unit, sigFigs)}</span>
             <span className="eng-plot-footer-label">Y:</span>
-            <span className="eng-plot-footer-value">{formatAxisValue(datasetRange.yMin, config.yAxis.unit, sigFigs)} — {formatAxisValue(datasetRange.yMax, config.yAxis.unit, sigFigs)}</span>
+            <span className="eng-plot-footer-value">{formatAxisValue(datasetRange.yMin, config.yAxis.unit, sigFigs)} to {formatAxisValue(datasetRange.yMax, config.yAxis.unit, sigFigs)}</span>
           </>
         )}
       </footer>

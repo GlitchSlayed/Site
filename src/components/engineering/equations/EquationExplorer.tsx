@@ -108,7 +108,7 @@ export function EquationExplorer({
     <section className={`eng-equation-explorer ${className || ''}`} aria-label="Equation explorer">
       <div className="eng-equation">
         <h3 className="eng-equation-title">{resultLabel || model?.title || 'Equation'}</h3>
-        <span ref={katexElRef} dangerouslySetInnerHTML={{ __html: rendered ?? '' }} aria-label="Equation" />
+        <span ref={katexElRef} dangerouslySetInnerHTML={{ __html: rendered ?? '' }} />
       </div>
 
       <div className={`eng-equation-body ${showParameters ? '' : 'eng-equation-body--result-only'}`}>

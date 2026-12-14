@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import { getCollection } from 'astro:content';
 
 import { socialCardSvg, type SocialCard as Card } from '../../lib/socialCard';
+import { articleDrawing } from '../../lib/editorial';
 import { isDrawingKind } from '../../lib/drawings';
 
 export async function getStaticPaths() {
@@ -16,7 +17,7 @@ export async function getStaticPaths() {
     { slug: '404', card: { title: 'Page not found', section: '404' } },
     ...writing.map((entry) => ({
       slug: `writing/${entry.id}`,
-      card: { title: entry.data.title, section: 'ARTICLE', drawing: entry.data.tags.some(tag => /linux|fedora|rust|software|gnome/i.test(tag)) ? 'code' as const : 'wing' as const },
+      card: { title: entry.data.title, section: 'ARTICLE', drawing: articleDrawing(entry.id, entry.data.tags) },
     })),
     ...projects.map((entry) => {
       const drawing = (entry.data.drawing && isDrawingKind(entry.data.drawing))

@@ -38,7 +38,7 @@ registerPlotDefinition({
   id: 'aircraft.dragPolar',
   modelId: dragPolarModel.id,
   title: 'Drag Polar Comparison',
-  description: 'C_D = C_D,0 + k·C_L² across lift coefficient.',
+  description: 'Drag coefficient as lift coefficient increases.',
   sweepParam: 'cl',
   xRange: [0.1, 2.0],
   xAxis: { title: 'Lift coefficient', unit: '-', type: 'linear', range: [0.1, 2.0] },
@@ -52,31 +52,12 @@ registerPlotDefinition({
   id: 'aircraft.ldVsSpeed',
   modelId: aircraftPerformanceModel.id,
   title: 'L/D versus Airspeed',
-  description: 'L/D = C_L / C_D across airspeed in steady, level flight.',
+  description: 'Lift-to-drag ratio across airspeeds in steady, level flight.',
   sweepParam: 'velocity',
   xRange: [40, 200],
   xAxis: xAxisSpeed,
   yAxis: yAxisLD,
   series: [{ outputId: 'ld', label: 'Lift-to-drag ratio L/D', mode: 'lines' }],
-  shadedRegions: [
-    {
-      id: 'stall-margin',
-      label: 'Stall Margin (< 65 m/s)',
-      x0: 40,
-      x1: 65,
-      color: 'rgba(255, 96, 59, 0.08)',
-    },
-  ],
-  referenceLines: [
-    {
-      id: 'best-ld-speed',
-      label: 'V (Best L/D) ≈ 108 m/s',
-      value: 108,
-      axis: 'x',
-      color: '#ff603b',
-      dash: 'dash',
-    },
-  ],
   xSamples: 200,
 });
 
@@ -85,31 +66,12 @@ registerPlotDefinition({
   id: 'aircraft.thrustVsSpeed',
   modelId: aircraftPerformanceModel.id,
   title: 'Thrust Required versus Airspeed',
-  description: 'T = D = ½ρV²SC_D across airspeed.',
+  description: 'Thrust needed to balance drag at each airspeed.',
   sweepParam: 'velocity',
   xRange: [40, 200],
   xAxis: xAxisSpeed,
   yAxis: yAxisForce,
   series: [{ outputId: 'thrust', label: 'Thrust required', mode: 'lines' }],
-  shadedRegions: [
-    {
-      id: 'stall-margin-thrust',
-      label: 'Stall Margin',
-      x0: 40,
-      x1: 65,
-      color: 'rgba(255, 96, 59, 0.08)',
-    },
-  ],
-  referenceLines: [
-    {
-      id: 'min-thrust-speed',
-      label: 'V (Min Thrust) ≈ 95 m/s',
-      value: 95,
-      axis: 'x',
-      color: '#ff603b',
-      dash: 'dash',
-    },
-  ],
   xSamples: 200,
 });
 

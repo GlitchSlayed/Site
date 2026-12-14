@@ -1,15 +1,39 @@
+import { assemblies } from './assemblyDrawings';
 /** Author-made illustrative plates. These are not measured data or fabrication drawings. */
-export type DrawingKind = 'airfoils' | 'bwb' | 'uki' | 'gofr' | 'rocket' | 'wing' | 'orbit' | 'code' | 'bracket';
+export type DrawingKind = 'airfoils' | 'bwb' | 'uki' | 'gofr' | 'rocket' | 'wing' | 'orbit' | 'code' | 'bracket' | keyof typeof assemblies;
 export const drawingInfo: Record<DrawingKind, {title:string; caption:string; label:string}> = {
+  printer: {title:'Layer by layer',label:'Manufacturing / Additive process',caption:'Illustrative deposition of a ring, independent of any specific production process.'},
+  rotor: {title:'Inside a rotary assembly',label:'Mechanisms / Rotor',caption:'Illustrative exploded view of a triangular rotor and side plates.'},
+  strata: {title:'Strata desktop',label:'Strata / Compositor',caption:'Exploded view of the shell, application windows and display output.'},
+  bearing: {title:'Bearing assembly',label:'Mechanisms / Bearing',caption:'Outer race, rolling elements and inner race shown separately.'},
+  circuit: {title:'Controller board',label:'Electronics / Board layout',caption:'Illustrative processor package and signal traces.'},
+  satellite: {title:'Orbital platform',label:'Space systems / Satellite',caption:'Schematic spacecraft with two deployed solar arrays.'},
   airfoils: {title:'Three sections, one comparison',caption:'Illustrative section comparison. Geometry and mounting are still to be finalized.',label:'Airfoil experiment / Section study'},
   bwb: {title:'Lift and structure share the same airframe',caption:'Conceptual planform and cabin-section sketch. No aircraft dimensions or results are implied.',label:'Blended wing body / Configuration study'},
   uki: {title:'One image, a recoverable transition',caption:'UKI assembly and trial-boot concept, based on the project description.',label:'RustyUKI / Boot architecture'},
-  gofr: {title:'A small set of deliberate changes',caption:'Proposed Fedora remix layers. This is an architecture plan, not a released system.',label:'GOFR / Proposed system layers'},
+  gofr: {title:'Fedora system layers',caption:'Desktop and user tools sit above the boot system and Fedora base.',label:'GOFR / System layers'},
   rocket: {title:'A flight vehicle, taken apart',caption:'Illustrative assembly study. Not a built vehicle, trajectory solution, or manufacturing drawing.',label:'Flight hardware / Assembly sketch'},
   wing: {title:'Planform, section, reference',caption:'Illustrative wing study. No analysis results or dimensions are implied.',label:'Aerodynamics / Geometry study'},
   orbit: {title:'A path defined by its assumptions',caption:'Illustrative orbital geometry. Not an integrated trajectory.',label:'Flight mechanics / Geometry sketch'},
   code: {title:'Inputs, transformation, checks',caption:'Illustrative software structure. Not a benchmark or live system trace.',label:'Software / Interface study'},
   bracket: {title:'One bracket, two load paths',caption:'Downward bearing vs lateral weak-axis bending and fillet blend sensitivity.',label:'Aerospace bracket / FEA & root study'},
+};
+const descriptions: Record<DrawingKind,string> = {
+  printer: 'A moving print head traces the upper layer of a ring on a build platform.',
+  rotor: 'A triangular rotor with a toothed hub sits between two separated end plates.',
+  strata: 'Three separated planes show the desktop shell above overlapping windows and the display output.',
+  bearing: 'Two bearing races flank a circular row of balls on one axis.',
+  circuit: 'Traces fan out from a square processor mounted in the middle of a circuit board.',
+  satellite: 'A central instrument and antenna sit between two wings of solar panels.',
+  airfoils: 'A symmetric NACA 0012, cambered 4412 and flat plate aligned on a common chord.',
+  bwb: 'Two swept wings blend into a wide central body with the cabin highlighted.',
+  wing: 'A swept wing planform with a reference chord.',
+  bracket: 'Downward and lateral loads on a mounting lug, with a detail comparing three root fillets.',
+  orbit: 'An elliptical path around a central body with position and velocity vectors.',
+  rocket: 'From top to bottom, the separated nose, payload, airframe, fins and nozzle.',
+  code: 'Inputs pass through a transformation and checks, with a feedback loop for revisions.',
+  uki: 'Boot components are combined in one EFI image for a trial boot with a recovery path.',
+  gofr: 'A Fedora base supports the boot and kernel layer, user tools and desktop.',
 };
 const text=(x:number,y:number,label:string,cls='label')=>`<text class="${cls}" x="${x}" y="${y}">${label}</text>`;
 const path=(d:string,cls='line')=>`<path class="${cls}" d="${d}"/>`;
@@ -76,7 +100,7 @@ ${path('M672 238V364H427V331','accent-dash')}${text(455,387,'PROMOTE AFTER SUCCE
 ${rect(70,354,257,45,'faint')}${text(85,382,'EXISTING DEFAULT RETAINED','small')}
 ${text(54,450,'Build with dracut + ukify. Keep a way back.','caption')}`;}
 function gofr(){return `
-${text(54,65,'04 / PROPOSED SYSTEM STACK','small')}
+${text(54,65,'04 / SYSTEM STACK','small')}
 ${path('M180 105V382M575 105V382','datum')}
 ${path('M180 119L462 89 575 132 293 164Z','body')}${path('M180 119v26l113 45 282-31v-27','line')}
 ${path('M180 199L462 169 575 212 293 244Z','body')}${path('M180 199v26l113 45 282-31v-27','line')}
@@ -107,8 +131,8 @@ ${path('M77 561v-54m-5 8 5-8 5 8M77 561h54m-8-5 8 5-8 5','line')}${text(70,494,'
 ${text(45,657,'Geometry → loads → materials → verification','caption')}${text(45,686,'SCHEMATIC / NOT TO SCALE','small')}`;}
 function orbit(){return `${text(54,65,'REFERENCE FRAME / FLIGHT MECHANICS','small')}${path('M350 100V375M100 240H680','datum')}<ellipse class="line" cx="350" cy="240" rx="253" ry="119" transform="rotate(-14 350 240)"/><circle class="body" cx="270" cy="260" r="43"/>${path('M270 260L559 150','accent')}${path('M559 150l-45-53','line')}<circle class="accent-fill" cx="559" cy="150" r="6"/>${text(408,230,'r','number')}${text(505,91,'v','number')}${text(54,436,'Position needs a reference frame.','caption')}`;}
 function code(){return `${text(54,65,'SOFTWARE / CONTRACTS + CHECKS','small')}${rect(70,145,166,165,'body')}${rect(316,145,166,165,'body')}${rect(562,145,166,165,'body')}${text(89,179,'INPUT')}${text(335,179,'TRANSFORM')}${text(581,179,'CHECK')}${path('M89 202h121m-121 18h96m-96 18h112m-112 18h83M335 202h121m-121 18h96m-96 18h112m-112 18h83M581 202h121m-121 18h96m-96 18h112m-112 18h83','faint')}${path('M236 230H301M482 230H547','accent')}${arrow(301,230)}${arrow(547,230)}${path('M645 310V371H153V325','datum')}${text(283,397,'REPRODUCE / INSPECT / REVISE','small')}${text(54,450,'Make the behavior inspectable.','caption')}`;}
-function bracket(id:string){return `
-${text(54,65,'01 / LOAD PATH + ROOT GEOMETRY','small')}
+function bracket(id:string,card=false){return `
+${card?'<g transform="translate(-16 -28) scale(1.1)">':text(54,65,'01 / LOAD PATH + ROOT GEOMETRY','small')}
 <path class="body" d="M71.87 316.91 L357.02 398.09 L357.02 379.75 L71.87 298.58 Z"/>
 <path class="body" d="M357.02 398.09 L468.13 323.09 L468.13 304.75 L357.02 379.75 Z"/>
 <path class="body" d="M71.87 298.58 L357.02 379.75 L468.13 304.75 L182.98 223.58 Z"/>
@@ -149,7 +173,7 @@ ${text(233.74,100.57,'Fz','axis-label')}
 ${text(188.48,237.57,'Fy','axis-label')}
 <path class="faint" d="M311.14 318.57 L484.00 287.00 L526.00 287.00"/>
 <circle cx="311.14" cy="318.57" r="3" class="accent-dot"/>
-${text(548,145,'ROOT SECTION','small')}
+${card?'</g><g transform="translate(-112 -30) scale(1.16)">'+text(554,145,'Fillet','callout'):text(548,145,'ROOT SECTION','small')}
 <path class="line" d="M565 175V289H729"/>
 <path class="faint" d="M580 175V274H729"/>
 <path class="datum" d="M580 214 A60 60 0 0 0 640 274"/>
@@ -157,15 +181,15 @@ ${text(548,145,'ROOT SECTION','small')}
 <path class="accent" d="M580 244 A30 30 0 0 0 610 274"/>
 <path class="accent-fill" d="M580 244 A30 30 0 0 0 610 274 L580 274 Z"/>
 ${text(548,316,'r = 2 / 5 / 10 mm','small')}
-${text(548,339,'SAME LOAD.','small')}
-${text(548,356,'DIFFERENT ROOT.','small')}
-<path class="line" d="M57.06 326.91 L342.21 408.09"/>
+${card?'</g>':text(548,339,'SAME LOAD.','small')}
+${card?'':'<text class="small" x="548" y="356">DIFFERENT ROOT.</text>'}
+${card?'<g visibility="hidden">':''}<path class="line" d="M57.06 326.91 L342.21 408.09"/>
 <path class="line" d="M58.43 322.10 L55.69 331.72"/>
 <path class="line" d="M343.58 403.28 L340.84 412.90"/>
 ${text(180.63,390.50,'100 mm','small')}
-${text(54,450,'One bracket. Two load paths.','caption')}`;}
+${card?'</g>':text(54,450,'One bracket. Two load paths.','caption')}`;}
 export function isDrawingKind(value: string): value is DrawingKind {
-  return value in drawingInfo;
+  return Object.hasOwn(drawingInfo, value);
 }
 
 function wing() {
@@ -182,13 +206,18 @@ ${text(490, 245, 'MEAN CHORD', 'small')}
 ${text(54, 450, 'Planform, sweep, and aerodynamic reference area.', 'caption')}`;
 }
 
-export function drawingSvg(kind:DrawingKind,instance='plate', palette?: {paper:string;ink:string;accent:string;faint:string}) {
+export function drawingSvg(kind:DrawingKind,instance='plate', palette?: {paper:string;ink:string;accent:string;faint:string}, card=false) {
  const id='drawing-'+instance.replace(/[^a-zA-Z0-9_-]/g,'');
  const hero=kind==='rocket',width=hero?640:800,height=hero?720:480;
  const p=palette||{paper:'var(--plate-paper, #f2efe6)',ink:'var(--plate-ink, #383b36)',accent:'var(--plate-accent, #a4462b)',faint:'var(--plate-faint, #b6b4a8)'};
- const content=kind==='airfoils'?airfoils():kind==='bwb'?bwb():kind==='wing'?wing():kind==='uki'?uki():kind==='gofr'?gofr():kind==='rocket'?rocket():kind==='orbit'?orbit():kind==='bracket'?bracket(id):code();
- return `<svg xmlns="http://www.w3.org/2000/svg" id="${id}" viewBox="0 0 ${width} ${height}" fill="none" aria-hidden="true" focusable="false"><style>
- #${id} .line,#${id} .body{stroke:${p.ink};stroke-width:1.5;stroke-linejoin:round}#${id} .body{fill:${p.paper};fill-opacity:.72}
+ const assembly = Object.hasOwn(assemblies,kind) ? assemblies[kind as keyof typeof assemblies] : undefined;
+ const exploded = assembly && (card || !['airfoils','bwb','uki','gofr'].includes(kind));
+ const alt = card && kind==='gofr' ? 'An open laptop running the GOFR Fedora desktop.' : card && kind==='airfoils' ? 'A row of airfoil ribs in perspective with a shared datum.' : drawingInfo[kind].title + '. ' + descriptions[kind];
+ const content=exploded ? assembly() : kind==='airfoils'?airfoils():kind==='bwb'?bwb():kind==='wing'?wing():kind==='uki'?uki():kind==='gofr'?gofr():kind==='rocket'?rocket():kind==='orbit'?orbit():kind==='bracket'?bracket(id,card):code();
+ return `<svg xmlns="http://www.w3.org/2000/svg" id="${id}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${alt}" focusable="false"><style>
+ #${id} .fine{stroke:${p.ink};stroke-opacity:.65;stroke-width:1.25}
+ #${id} .callout{font-size:20px;letter-spacing:0}
+ #${id} .line,#${id} .body{stroke:${p.ink};stroke-width:1.5;stroke-linejoin:round}#${id} .body{fill:${p.paper};fill-opacity:${exploded?1:.72}}
  #${id} .side{stroke:${p.ink};stroke-width:1.5;stroke-linejoin:round;fill:${p.paper};fill-opacity:.85}
  #${id} .bore{stroke:${p.ink};stroke-width:1.5;stroke-linejoin:round;fill:${p.paper};fill-opacity:.55}
  #${id} .faint{stroke:${p.faint};stroke-width:1}#${id} .datum{stroke:${p.faint};stroke-width:1;stroke-dasharray:9 5 2 5}
@@ -197,5 +226,6 @@ export function drawingSvg(kind:DrawingKind,instance='plate', palette?: {paper:s
  #${id} .accent-dot{fill:${p.accent};stroke:${p.accent}}
  #${id} text{fill:${p.ink};font-family:ui-monospace,monospace;font-size:13px;letter-spacing:.4px}#${id} .small{font-size:11px;letter-spacing:1px}#${id} .number{font-family:Georgia,serif;font-size:24px}#${id} .caption{font-family:Georgia,serif;font-size:19px;letter-spacing:0}
  #${id} .axis-label{font-family:Georgia,serif;font-size:19px;letter-spacing:0;fill:${p.accent};font-style:italic}
+ ${card||exploded?`#${id} :is(.body,.line,.accent,.accent-fill,.side,.bore){stroke-width:2.2}#${id} .small{font-size:13px;letter-spacing:.5px}`:''}
  </style>${frame(width,height)}${content}</svg>`;
 }

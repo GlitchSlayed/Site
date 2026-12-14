@@ -17,9 +17,10 @@ const basePath = url();
         spellcheck="false"
         aria-label="Search input"
       />
-      <button type="button" class="search-kbd" id="search-close-kbd" aria-label="Close search">Esc</button>
+      <button type="button" class="search-kbd" id="search-close-kbd" aria-label="Esc Close search">Esc</button>
     </div>
-    <div id="search-results" class="search-results" role="region" aria-live="polite" aria-label="Search results">
+    <span id="search-status" role="status" class="search-status"></span>
+    <div id="search-results" class="search-results" role="region" aria-label="Search results">
       <div class="search-initial">Type to start searching…</div>
     </div>
     <div class="search-footer">
@@ -73,7 +74,9 @@ const basePath = url();
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.1);
   }
 
+  .search-status {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .search-dialog-inner {
+    max-height: min(80dvh, 650px);
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -110,21 +113,21 @@ const basePath = url();
     background: transparent;
     border: 0;
     color: var(--foreground);
-    font-size: 15px;
+    min-width:0; font-size: 16px;
     font-family: var(--sans);
-    outline: none;
+    outline-offset: 4px;
     line-height: 1.4;
   }
 
   .search-header input::placeholder {
     color: var(--muted);
-    opacity: 0.7;
+    opacity: 1;
   }
 
   .search-kbd {
     font-family: var(--mono);
-    font-size: 10px;
-    padding: 2px 6px;
+    font-size: 12px;
+    min-height: 36px; padding: 2px 8px;
     border-radius: 4px;
     background: var(--background);
     border: 1px solid var(--border);
@@ -278,6 +281,7 @@ const basePath = url();
   const dialog = document.getElementById('search-dialog');
   const input = document.getElementById('search-input');
   const resultsContainer = document.getElementById('search-results');
+  const status = document.getElementById('search-status');
   const closeKbd = document.getElementById('search-close-kbd');
 
   async function loadPagefind() {
@@ -298,27 +302,16 @@ const basePath = url();
 
   function openSearch(e) {
     if (!dialog || dialog.open) return;
-    invokerElement = (e && e.target instanceof HTMLElement) ? e.target : document.activeElement;
+    invokerElement = e?.detail?.target || document.activeElement;
     dialog.showModal();
     loadPagefind();
-    setTimeout(() => {
-      input?.focus();
-      input?.select();
-    }, 20);
+    input?.focus();
+    input?.select();
   }
 
   function closeSearch() {
     if (!dialog || !dialog.open) return;
     dialog.close();
-    if (input) input.value = '';
-    currentQuery = '';
-    activeIndex = -1;
-    if (resultsContainer) {
-      resultsContainer.innerHTML = '<div class="search-initial">Type to start searching…</div>';
-    }
-    if (invokerElement && typeof invokerElement.focus === 'function') {
-      invokerElement.focus();
-    }
   }
 
   function updateActiveItem(items) {
@@ -341,8 +334,10 @@ const basePath = url();
     }
 
     const pf = await loadPagefind();
+    if (query !== currentQuery) return;
     if (!pf) {
-      resultsContainer.innerHTML = '<div class="search-empty">Search index will be built when building the site (<code>bun run build</code>).</div>';
+      status.textContent = 'Search is temporarily unavailable.';
+      resultsContainer.innerHTML = '<div class="search-empty">Search is temporarily unavailable. Try browsing Writing or Projects.</div>';
       return;
     }
 
@@ -353,6 +348,7 @@ const basePath = url();
       if (currentQuery !== query) return; // Stale query check
 
       if (!searchResponse || searchResponse.results.length === 0) {
+        status.textContent = "No results found";
         activeIndex = -1;
         resultsContainer.innerHTML = `<div class="search-empty">No results found for "<strong>${escapeHtml(query)}</strong>"</div>`;
         return;
@@ -364,6 +360,7 @@ const basePath = url();
       );
       if (currentQuery !== query) return;
 
+      status.textContent = `${searchResponse.results.length} results. Use the arrow keys to browse.`;
       activeIndex = 0;
       resultsContainer.innerHTML = topResults
         .map((data, index) => {
@@ -376,7 +373,7 @@ const basePath = url();
           return `
             <a href="${data.url}" class="search-result-item ${index === 0 ? 'active' : ''}" data-index="${index}">
               <div class="search-result-header">
-                <h4 class="search-result-title">${escapeHtml(title)}</h4>
+                <strong class="search-result-title">${escapeHtml(title)}</strong>
                 <span class="search-result-badge">${badge}</span>
               </div>
               <p class="search-result-excerpt">${excerpt}</p>
@@ -385,9 +382,15 @@ const basePath = url();
         })
         .join('');
 
-      // Add click handling for results
+      resultsContainer.onfocusin = (event) => {
+        const link = event.target.closest('.search-result-item');
+        if (!link) return;
+        activeIndex = Number(link.dataset.index);
+        updateActiveItem(resultsContainer.querySelectorAll('.search-result-item'));
+      };
       resultsContainer.querySelectorAll('.search-result-item').forEach((item) => {
         item.addEventListener('mouseenter', () => {
+          if (resultsContainer.contains(document.activeElement)) return;
           const idx = parseInt(item.getAttribute('data-index') || '0', 10);
           activeIndex = idx;
           const items = resultsContainer.querySelectorAll('.search-result-item');
@@ -395,6 +398,8 @@ const basePath = url();
         });
       });
     } catch (err) {
+      if (query !== currentQuery) return;
+      status.textContent = 'Search failed.';
       console.error('Search error:', err);
       resultsContainer.innerHTML = '<div class="search-empty">Search error encountered.</div>';
     }
@@ -426,7 +431,7 @@ const basePath = url();
       return;
     }
 
-    if (!dialog?.open) return;
+    if (!dialog?.open || e.isComposing) return;
 
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -437,16 +442,18 @@ const basePath = url();
     const items = resultsContainer?.querySelectorAll('.search-result-item');
     if (!items || items.length === 0) return;
 
+    if (e.target !== input && !e.target.closest('.search-result-item')) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       activeIndex = (activeIndex + 1) % items.length;
       updateActiveItem(items);
+      items[activeIndex].focus();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       activeIndex = (activeIndex - 1 + items.length) % items.length;
       updateActiveItem(items);
-    } else if (e.key === 'Enter') {
-      if (e.isComposing || ('keyCode' in e && e.keyCode === 229)) return;
+      items[activeIndex].focus();
+    } else if (e.key === 'Enter' && e.target === input) {
       if (activeIndex >= 0 && items[activeIndex]) {
         e.preventDefault();
         items[activeIndex].click();
@@ -478,6 +485,8 @@ const basePath = url();
 
   // Ensure focus returns to invoker element on dialog close
   dialog?.addEventListener('close', () => {
+    clearTimeout(debounceTimeout);
+    status.textContent = '';
     if (input) input.value = '';
     currentQuery = '';
     activeIndex = -1;
@@ -486,7 +495,7 @@ const basePath = url();
     }
     const trigger = invokerElement || document.getElementById('search-trigger');
     if (trigger && typeof trigger.focus === 'function') {
-      trigger.focus();
+      (trigger === document.body ? document.getElementById('search-trigger') : trigger)?.focus();
     }
   });
 
@@ -494,6 +503,10 @@ const basePath = url();
 
   // Input debouncing
   input?.addEventListener('input', (e) => {
+    currentQuery = '';
+    activeIndex = -1;
+    status.textContent = '';
+    resultsContainer.replaceChildren();
     const val = e.target.value.trim();
     clearTimeout(debounceTimeout);
     debounceTimeout = setTimeout(() => {

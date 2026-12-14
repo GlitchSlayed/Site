@@ -131,7 +131,8 @@ export class InputManager {
     window.addEventListener(
       'keydown',
       (e: KeyboardEvent) => {
-        if (shouldIgnoreKeyEvent(e)) return;
+        if (shouldIgnoreKeyEvent(e) || !container.contains(document.activeElement)) return;
+        if (e.repeat && ['r', 'm', 's'].includes(e.key.toLowerCase())) return;
 
         const key = e.key.toLowerCase();
         const target = e.target as HTMLElement | null;
@@ -261,7 +262,18 @@ export class InputManager {
   ): void {
     if (!btn) return;
 
+    const activates = (e: KeyboardEvent) => e.key === 'Enter' || e.key === ' ';
+    btn.addEventListener('keydown', (e) => {
+      if (!activates(e)) return;
+      e.preventDefault();
+      if (!e.repeat) onDown();
+    }, { signal });
+    btn.addEventListener('keyup', (e) => {
+      if (activates(e)) onUp();
+    }, { signal });
+    btn.addEventListener('blur', onUp, { signal });
     const down = (e: PointerEvent) => {
+      btn.focus({ preventScroll: true });
       e.preventDefault();
       try {
         btn.setPointerCapture(e.pointerId);

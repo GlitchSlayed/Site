@@ -114,9 +114,10 @@ export function ModelEngineeringPlot({
   const [inspectorComparisonValues, setInspectorComparisonValues] = useState<Record<string, number>>({});
 
   const computeMetricValues = useCallback(
-    (x: number): Record<string, number> => {
+    (x: number, seriesIndex: number): Record<string, number> => {
       // Compute model outputs at the selected X (sweep parameter value).
-      const swept: Record<string, number> = { ...inputs, [definition.sweepParam]: x };
+      const scenario = scenarios?.[Math.floor(seriesIndex / definition.series.length)];
+      const swept = { ...(scenario?.inputs ?? inputs), [definition.sweepParam]: x };
       let outputs: Record<string, { value: number }>;
       try {
         outputs = calcModel.compute(swept);
@@ -127,16 +128,16 @@ export function ModelEngineeringPlot({
       const values: Record<string, number> = {};
       for (const metric of inspectorMetrics) {
         const out = outputs[metric.id];
-        values[metric.id] = out && typeof out.value === 'number' ? out.value : 0;
+        values[metric.id] = out?.value ?? swept[metric.id] ?? NaN;
       }
       return values;
     },
-    [calcModel, definition, inputs, inspectorMetrics],
+    [calcModel, definition, inputs, scenarios, inspectorMetrics],
   );
 
   const handlePointSelect = useCallback(
-    (x: number, _y: number, _seriesIndex: number, kind: 'primary' | 'comparison') => {
-      const values = computeMetricValues(x);
+    (x: number, _y: number, seriesIndex: number, kind: 'primary' | 'comparison') => {
+      const values = computeMetricValues(x, seriesIndex);
       if (kind === 'comparison') {
         setInspectorComparisonValues(values);
       } else {

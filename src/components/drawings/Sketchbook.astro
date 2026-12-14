@@ -1,0 +1,76 @@
+---
+import Turbofan from './Turbofan.astro';
+import TechnicalPlate from './TechnicalPlate.astro';
+const drawings = ['Turbofan assembly','Airfoil sections','Orbital geometry','Bearing assembly','Rotor assembly','Wing ribs'];
+---
+<figure class="sketchbook" aria-label="Engineering sketches">
+  <div class="sheet"><Turbofan /></div>
+  <div class="sheet" hidden><TechnicalPlate kind="airfoils" caption={false}/></div>
+  <div class="sheet" hidden><TechnicalPlate kind="orbit" caption={false}/></div>
+  <div class="sheet" hidden><TechnicalPlate kind="bearing" caption={false}/></div>
+  <div class="sheet" hidden><TechnicalPlate kind="rotor" caption={false}/></div>
+  <div class="sheet" hidden><TechnicalPlate kind="airfoils" card caption={false}/></div>
+  <figcaption>
+    <span aria-live="polite" aria-atomic="true">
+      {drawings.map((name,i)=><span hidden={i!==0}><b>Fig. 0{i+1}</b> {name}</span>)}
+    </span>
+    <label hidden>Explode <input type="range" min="0" max="100" value="56" aria-label="Explode turbofan assembly" /></label>
+    <div hidden>
+      <button type="button" aria-label="Previous drawing">←</button>
+      <button type="button" aria-label="Next drawing">→</button>
+    </div>
+  </figcaption>
+</figure>
+<script>
+  const book = document.querySelector('.sketchbook')!;
+  const sheets = book.querySelectorAll<HTMLElement>('.sheet');
+  const captions = book.querySelectorAll<HTMLElement>('figcaption span > span');
+  const control = book.querySelector('label')!;
+  const slider = control.querySelector('input')!;
+  control.hidden = false;
+  const stages = book.querySelectorAll<SVGGElement>('[data-stage]');
+  const inlet = book.querySelector('[data-inlet]')!;
+  const leader = book.querySelector('[data-leader]')!;
+  const core = book.querySelector('[data-core]')!;
+  function separate() {
+    const t = slider.valueAsNumber / 100;
+    inlet.setAttribute('transform', `translate(${34 - 92*t} 0) scale(.66 1)`);
+    stages.forEach(stage => {
+      const x = Number(stage.dataset.stage);
+      const gap = x >= 347 ? 66 : x >= 294 ? 52 : x >= 177 ? 26 : 0;
+      stage.setAttribute('transform', `translate(${x + gap*t} 0)`);
+    });
+    const x = 460 + 48*t, y = 246 - 19*t;
+    core.setAttribute('cx', String(x));
+    core.setAttribute('cy', String(y));
+    leader.setAttribute('d', `M${x} ${y}L500 315H604`);
+  }
+  separate();
+  slider.addEventListener('input', separate);
+  let current = 0;
+  book.querySelectorAll('button').forEach((button,i)=>{
+    button.addEventListener('click',()=>{
+      sheets[current].hidden = captions[current].hidden = true;
+      current = (current + (i ? 1 : -1) + sheets.length) % sheets.length;
+      control.hidden = current !== 0;
+      sheets[current].hidden = captions[current].hidden = false;
+    });
+  });
+  book.querySelector('figcaption div')!.removeAttribute('hidden');
+</script>
+<style>
+  figure {margin:0;min-width:0}
+  .sheet {aspect-ratio:64/49;display:grid;align-items:center}
+  .sheet :global(.technical-plate), .sheet :global(.technical-plate-field) {background:none;border:0}
+  figcaption,figcaption div,label {display:flex;align-items:center}
+  figcaption {justify-content:space-between;border-block:1px solid var(--border-strong);font:500 .78rem/1.4 var(--mono);gap:.5rem}
+  b {font-weight:500;color:var(--accent);text-transform:uppercase;margin-right:.65rem}
+  label {gap:.6rem;cursor:pointer}
+  input {width:clamp(4rem,9vw,8rem);height:44px;accent-color:var(--accent);cursor:ew-resize}
+  button {background:none;border:none;border-left:1px solid var(--border-strong);color:inherit;width:46px;height:46px;font:1.35rem var(--sans)}
+  button:hover {color:var(--background);background:var(--accent)}
+  @media(max-width:510px),(min-width:801px) and (max-width:1000px){
+    b{display:block}figcaption{font-size:.72rem}label{display:grid;gap:0;text-align:center}input{height:26px;margin:0}
+    button{width:40px}
+  }
+</style>

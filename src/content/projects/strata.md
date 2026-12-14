@@ -5,6 +5,8 @@ date: "2026-12-02"
 tags: [Rust, Linux, GNOME, Wayland]
 status: Prototype
 art: code
+drawing: strata
+category: Desktop systems
 featured: false
 draft: false
 sample: false
