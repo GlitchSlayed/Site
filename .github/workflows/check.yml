@@ -20,63 +20,81 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-packages-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bun run check
 
   test:
-    name: Unit & Core Tests
+    name: Unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-packages-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bun run test
-      - run: bun run test:core
 
   build-and-browser:
     name: Build & Browser Tests
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Fetch base branch ref
-        if: github.event_name == 'pull_request'
-        run: git fetch origin ${{ github.base_ref }} --depth=1
-      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          fetch-depth: 2
+      - name: Check for site changes
+        id: site
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^(src/|public/|tests/|\.github/|[^/]+\.(jsonc?|toml|mjs|lock)$)' <<< "$changed"; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.site.outputs.changed == 'true'
+        with:
+          bun-version-file: package.json
+      - uses: actions/cache/restore@v6
+        if: steps.site.outputs.changed == 'true'
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-packages-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
+        if: steps.site.outputs.changed == 'true'
+      - name: Cache Astro fonts
+        if: steps.site.outputs.changed == 'true'
+        uses: actions/cache@v6
+        with:
+          path: node_modules/.astro/fonts
+          key: ${{ runner.os }}-${{ runner.arch }}-astro-fonts-${{ hashFiles('package.json', 'bun.lock', 'astro.config.mjs') }}
       - run: bun run build
+        if: steps.site.outputs.changed == 'true'
         env:
           SITE_BROWSER_TESTS: '1'
-      - name: Check if browser tests should run
-        id: filter
-        if: github.event_name == 'pull_request'
-        run: |
-          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD || true)
-          if echo "$CHANGED" | grep -qE '^(src/|tests/|package\.json|bun\.lock|astro\.config\.mjs)'; then
-            echo "run_browser=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Skipping browser tests for non-code changes"
-            echo "run_browser=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: Cache Playwright Chromium
-        if: steps.filter.outputs.run_browser == 'true'
+        if: steps.site.outputs.changed == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('tests/browser/package.json') }}
       - name: Install Playwright Chromium
-        if: steps.filter.outputs.run_browser == 'true'
-        run: bunx playwright install --with-deps chromium
+        if: steps.site.outputs.changed == 'true'
+        run: bun --cwd tests/browser run --bun playwright install --with-deps --only-shell chromium
       - name: Browser regressions
-        if: steps.filter.outputs.run_browser == 'true'
+        if: steps.site.outputs.changed == 'true'
         run: |
-          bun run preview -- --host 127.0.0.1 > /tmp/site-preview.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            curl --fail --silent http://127.0.0.1:4321/Site/__checks/audit/ > /dev/null && break
-            sleep 1
-          done
+          bun run preview --host 127.0.0.1 --ignore-lock > /tmp/site-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 15 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:4321/Site/__checks/audit/ > /dev/null || { cat /tmp/site-preview.log; exit 1; }
           bun run test:browser

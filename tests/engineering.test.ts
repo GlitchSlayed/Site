@@ -1,5 +1,5 @@
 // Tests for the engineering model layer (pure TypeScript, independent of rendering).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { liftModel } from '../src/lib/engineering/models/aerodynamics/lift';
 import { dragPolarModel } from '../src/lib/engineering/models/aerodynamics/dragPolar';
 import { aircraftPerformanceModel } from '../src/lib/engineering/models/aircraft-performance/bwb';

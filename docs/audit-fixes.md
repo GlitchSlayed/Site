@@ -19,17 +19,13 @@ The audit fixes preserve the technical plates, personal layout and newspaper rea
 | Static art | Cover plates use SVG and CSS texture. Only the homepage hero gets the animated WebGL surface. |
 | Regression coverage | Adds dependency-free core tests, plot and Markdown regression cases, and real-browser checks wired into check CI. |
 
-## Validation in this environment
+## Recommended local validation
 
-`bun run test:core`: 12 passing checks. Changed non-JSX TypeScript modules and the browser runner pass syntax parsing. Full dependency installation and tests run with Bun. Those checks are configured in CI and must pass before deployment.
-
-## Run the browser checks
-
-1. `bun install`
-2. `bun run check && bun run test && bun run test:core`
+1. `bun install --frozen-lockfile`
+2. `bun run check && bun run test`
 3. `SITE_BROWSER_TESTS=1 bun run build`
-4. `bunx playwright install chromium`
-5. Run `bun run preview -- --host 127.0.0.1` in another terminal.
+4. `bun --cwd tests/browser run --bun playwright install --only-shell chromium`
+5. Run `bun run preview --host 127.0.0.1 --ignore-lock` in another terminal.
 6. `bun run test:browser`
 
 Set `TEST_BASE_URL` if preview uses a different origin or base path. The fixture route is emitted only with `SITE_BROWSER_TESTS=1`; rebuild normally before publishing. The production deployment workflow does not set this variable.

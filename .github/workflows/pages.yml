@@ -28,7 +28,12 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-packages-${{ hashFiles('bun.lock') }}
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -36,6 +41,12 @@ jobs:
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v6
+
+      - name: Cache Astro fonts
+        uses: actions/cache@v6
+        with:
+          path: node_modules/.astro/fonts
+          key: ${{ runner.os }}-${{ runner.arch }}-astro-fonts-${{ hashFiles('package.json', 'bun.lock', 'astro.config.mjs') }}
 
       - name: Build site
         run: bun run build

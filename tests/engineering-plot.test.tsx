@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 // Render tests for EngineeringPlot with a mocked uPlot. jsdom provides the
 // DOM; uPlot is replaced with a recording fake so we can assert lifecycle,
 // settings, click-to-inspect, autoscale and export behavior without a browser.
-import { JSDOM } from 'jsdom';
-import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
+import { describe, beforeEach, afterEach, it, expect, mock, spyOn } from 'bun:test';
 import { act } from 'react';
 import ReactDOM from 'react-dom/client';
 import type { EngineeringPlotConfig } from '../src/lib/engineering/types';
@@ -12,14 +12,12 @@ import { aircraftPerformanceModel } from '../src/lib/engineering/models/aircraft
 import { dragPolarModel } from '../src/lib/engineering/models/aerodynamics/dragPolar';
 
 // ---------------------------------------------------------------------------
-// Mock uPlot (self-contained factory so vitest registers it eagerly and every
-// dynamic `import('uplot')` in the components under test is mocked). Real
-// uPlot cannot run in jsdom: it evaluates bare `devicePixelRatio` at module
-// scope.
+// EngineeringPlot loads uPlot dynamically, so register the mock before mounting.
+// The real chart renders to canvas in the Playwright suite.
 // ---------------------------------------------------------------------------
 const createdInstances: Array<any> = [];
 
-vi.mock('uplot', () => {
+mock.module('uplot', () => {
   type MockSeries = { width: number; points: { show: boolean }; label: string; show: boolean };
   type MockAxis = { grid: { stroke: string } };
 
@@ -61,45 +59,21 @@ vi.mock('uplot', () => {
       this.destroyed = true;
     }
   }
-  return { __esModule: true, default: MockUPlot };
+  return { default: MockUPlot };
 });
 
 // ---------------------------------------------------------------------------
 // jsdom environment setup
 // ---------------------------------------------------------------------------
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
-  pretendToBeVisual: true,
-});
-
-const window = dom.window as unknown as Window & typeof globalThis;
-const document = window.document;
-
 const installGlobals = () => {
-  // React 19's act() requires this flag to flush updates synchronously.
+  // React's act() needs this flag in the test environment.
   ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-  if (typeof window !== 'undefined') {
-    (window as any).IS_REACT_ACT_ENVIRONMENT = true;
-  }
-  globalThis.window = window;
-  globalThis.document = document;
-  Object.defineProperty(globalThis, 'navigator', {
-    value: window.navigator,
-    configurable: true,
-  });
-  Object.defineProperty(globalThis, 'getComputedStyle', {
-    value: window.getComputedStyle.bind(window),
-    configurable: true,
-  });
   Object.defineProperty(globalThis, 'ResizeObserver', {
     value: class {
       observe() {}
       disconnect() {}
       unobserve() {}
     },
-    configurable: true,
-  });
-  Object.defineProperty(globalThis, 'HTMLCanvasElement', {
-    value: window.HTMLCanvasElement,
     configurable: true,
   });
   // jsdom does not lay out elements; report a realistic width so uPlot
@@ -138,11 +112,10 @@ const installGlobals = () => {
   })) as any;
 };
 
-const removeGlobals = async () => {
-  // Settle any pending React work before clearing the DOM so the scheduler
-  // does not crash after teardown. Globals stay installed for the file.
+const cleanUp = async () => {
   await act(async () => {});
-  document.body.innerHTML = '';
+  mock.restore();
+  document.body.replaceChildren();
 };
 
 const waitForChart = async (count = 1) => {
@@ -175,7 +148,7 @@ const renderPlot = (config: EngineeringPlotConfig = baseConfig) => {
   // nonzero width to initialize; emulate a real browser here.
   Object.defineProperty(container, 'clientWidth', { value: 720, configurable: true });
   document.body.appendChild(container);
-  const onPointSelect = vi.fn();
+  const onPointSelect = mock();
   let root!: ReturnType<typeof ReactDOM.createRoot>;
   act(() => {
     root = ReactDOM.createRoot(container);
@@ -215,10 +188,7 @@ describe('EngineeringPlot lifecycle', () => {
     createdInstances.length = 0;
   });
 
-  afterEach(() => {
-    removeGlobals();
-    document.body.innerHTML = '';
-  });
+  afterEach(cleanUp);
 
   it('honors author bounds and preserves marker-only observations', async () => {
     const config: EngineeringPlotConfig = {
@@ -263,8 +233,9 @@ describe('EngineeringPlot lifecycle', () => {
   });
 
   it('renders loading state before uPlot resolves', () => {
-    const { container } = renderPlot();
+    const { container, root } = renderPlot();
     expect(container.textContent).toContain('Loading plot…');
+    act(() => root.unmount());
   });
 
   it('mounts the chart once uPlot resolves and unmounts cleanly', async () => {
@@ -311,25 +282,29 @@ describe('EngineeringPlot lifecycle', () => {
   });
 
   it('renders multiple independent charts on one page', async () => {
-    const { container: a } = renderPlot();
+    const { container: a, root: firstRoot } = renderPlot();
     await flush();
     await waitForChart(1);
-    const { container: b } = renderPlot({ ...baseConfig, title: 'Second plot' });
+    const { container: b, root: secondRoot } = renderPlot({ ...baseConfig, title: 'Second plot' });
     await flush();
     await waitForChart(2);
     expect(createdInstances.length).toBe(2);
     expect(a.querySelector('.eng-plot-title')?.textContent).toBe('Test plot');
     expect(b.querySelector('.eng-plot-title')?.textContent).toBe('Second plot');
 
-    act(() => createdInstances.forEach((inst) => inst.destroy()));
+    act(() => {
+      firstRoot.unmount();
+      secondRoot.unmount();
+    });
   });
 
   it('shows an error surface instead of disappearing when uPlot fails', async () => {
     // Force a structural error: no series.
-    const { container } = renderPlot({ ...baseConfig, series: [] });
+    const { container, root } = renderPlot({ ...baseConfig, series: [] });
     await flush();
     expect(container.querySelector('.eng-plot-error')).not.toBeNull();
     expect(container.textContent).toContain('No data series configured.');
+    act(() => root.unmount());
   });
 });
 
@@ -339,17 +314,14 @@ describe('EngineeringPlot controls', () => {
     createdInstances.length = 0;
   });
 
-  afterEach(() => {
-    removeGlobals();
-    document.body.innerHTML = '';
-  });
+  afterEach(cleanUp);
 
   it('applies series visibility live via the settings panel', async () => {
     const { container, root } = renderPlot();
     await flush();
     await waitForChart();
     const instance = createdInstances[0];
-    const setSeriesSpy = vi.spyOn(instance, 'setSeries');
+    const setSeriesSpy = spyOn(instance, 'setSeries');
 
     act(() => {
       const button = container.querySelector('.eng-plot-settings-btn') as HTMLElement;
@@ -375,7 +347,7 @@ describe('EngineeringPlot controls', () => {
 
     const instance = createdInstances[0];
     // Mock posToVal: x-axis -> 80 m/s (second sample), y-axis -> 15 (on the curve).
-    vi.spyOn(instance, 'posToVal').mockImplementation(
+    spyOn(instance, 'posToVal').mockImplementation(
       ((_v: number, axis?: string) => (axis === 'x' ? 80 : 15)) as any,
     );
     instance.cursor = { idx: null, left: 0, top: 0 };
@@ -398,7 +370,7 @@ describe('EngineeringPlot controls', () => {
     await waitForChart();
 
     const instance = createdInstances[0];
-    vi.spyOn(instance, 'posToVal').mockImplementation(
+    spyOn(instance, 'posToVal').mockImplementation(
       ((_v: number, axis?: string) => (axis === 'x' ? 120 : 15)) as any,
     );
 
@@ -420,7 +392,7 @@ describe('EngineeringPlot controls', () => {
     await flush();
     await waitForChart();
     const instance = createdInstances[0];
-    const setScaleSpy = vi.spyOn(instance, 'setScale');
+    const setScaleSpy = spyOn(instance, 'setScale');
 
     act(() => {
       const button = Array.from(container.querySelectorAll('.eng-plot-mode-group button')).find(
@@ -441,7 +413,7 @@ describe('EngineeringPlot controls', () => {
     await flush();
     await waitForChart();
     const instance = createdInstances[0];
-    const setScaleSpy = vi.spyOn(instance, 'setScale');
+    const setScaleSpy = spyOn(instance, 'setScale');
 
     act(() => {
       const buttons = container.querySelectorAll('.eng-plot-mode-group button');
@@ -514,7 +486,7 @@ describe('EngineeringPlot controls', () => {
     await flush();
     await waitForChart();
     const instance = createdInstances[0];
-    const setScaleSpy = vi.spyOn(instance, 'setScale');
+    const setScaleSpy = spyOn(instance, 'setScale');
 
     act(() => {
       const viewport = container.querySelector('.eng-plot-viewport') as HTMLElement;
@@ -534,7 +506,7 @@ describe('EngineeringPlot controls', () => {
     await waitForChart();
     const instance = createdInstances[0];
     instance.scales = { x: { min: 40, max: 200 }, y: { min: 10, max: 20 } };
-    const setScaleSpy = vi.spyOn(instance, 'setScale');
+    const setScaleSpy = spyOn(instance, 'setScale');
 
     const plot = plotContainer(container);
     act(() => {
@@ -556,8 +528,8 @@ describe('EngineeringPlot controls', () => {
     await waitForChart();
     const instance = createdInstances[0];
     instance.scales = { x: { min: 40, max: 200 }, y: { min: 10, max: 20 } };
-    vi.spyOn(instance, 'posToVal').mockImplementation(((_v: number, axis?: string) => (axis === 'x' ? 100 : 15)) as any);
-    const setScaleSpy = vi.spyOn(instance, 'setScale');
+    spyOn(instance, 'posToVal').mockImplementation(((_v: number, axis?: string) => (axis === 'x' ? 100 : 15)) as any);
+    const setScaleSpy = spyOn(instance, 'setScale');
 
     const plot = plotContainer(container);
     act(() => {

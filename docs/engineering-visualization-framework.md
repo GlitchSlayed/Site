@@ -271,7 +271,7 @@ Do not use a global store; scopes are isolated by `scopeId`.
 
 ## 10. How to test numerical correctness
 
-Tests live in `tests/` and run with Vitest (`bun run test`). Test:
+Tests live in `tests/` and run with Bun (`bun run test`). Test:
 
 - Analytical reference cases (hand-computed values).
 - Edge cases: zero denominators, `NaN`, `Infinity`, out-of-range inputs, `e = 0` in drag polar.
@@ -283,7 +283,7 @@ Example:
 
 ```ts
 import { aircraftPerformanceModel } from '../src/lib/engineering/models/aircraft-performance/bwb';
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 
 it('computes steady level flight', () => {
   const out = aircraftPerformanceModel.compute({ mass: 70000, area: 300, ... });

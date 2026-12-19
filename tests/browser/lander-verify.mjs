@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { chromium } from './node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 
 const PORT = 4399;
-const BASE_URL = `http://localhost:${PORT}/Site/`;
+const BASE_URL = `http://127.0.0.1:${PORT}/Site/`;
 const SCREENSHOT_DIR = path.resolve('verification-screenshots');
 
 if (!fs.existsSync(SCREENSHOT_DIR)) {
@@ -16,9 +16,8 @@ let previewProcess = null;
 let serverReady = false;
 
 console.log('Starting preview server on port', PORT);
-previewProcess = spawn('bunx', ['--bun', 'astro', 'preview', '--port', String(PORT), '--ignore-lock'], {
-  stdio: ['ignore', 'pipe', 'pipe'],
-  env: { ...process.env, PATH: `${process.env.HOME}/.bun/bin:${process.env.PATH}` },
+previewProcess = spawn(process.execPath, ['run', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--ignore-lock'], {
+  stdio: ['ignore', 'inherit', 'inherit'],
 });
 
 for (let i = 0; i < 40; i++) {
@@ -40,12 +39,8 @@ if (!serverReady) {
 }
 console.log('Preview server is up!');
 
-const chromePath = fs.existsSync('/home/vansh/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome')
-  ? '/home/vansh/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome'
-  : undefined;
-
 const browser = await chromium.launch({
-  executablePath: chromePath,
+  executablePath: process.env.CHROMIUM_PATH,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 

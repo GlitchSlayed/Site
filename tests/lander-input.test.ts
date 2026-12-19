@@ -1,9 +1,6 @@
-import { JSDOM } from 'jsdom';
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { describe, expect, it } from 'bun:test';
 import { shouldIgnoreKeyEvent } from '../src/lib/lander/input';
-
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-const document = dom.window.document;
 
 describe('Lander Input Guards', () => {
   it('ignores events when metaKey or ctrlKey or altKey is pressed (e.g. Cmd+K or Ctrl+R)', () => {

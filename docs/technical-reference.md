@@ -56,7 +56,7 @@ The site is a static Astro application. Source content is converted to HTML duri
 | Search | Pagefind with native `<dialog>` modal | Full-text site search with keyboard navigation (`⌘K`) |
 | Comments | Giscus | GitHub Discussions integration styled for light and dark themes |
 | Hosting | GitHub Pages | Deployed via GitHub Actions under `/Site/` base path |
-| Build checks | Astro check and Vitest test suite | Type checks and 95+ unit/component tests in CI |
+| Build checks | Astro check and Bun test | Type diagnostics and site unit/component tests in CI |
 | Sitemap | `@astrojs/sitemap` + `robots.txt` | Automatically generated on every build |
 | Feed | `@astrojs/rss` route | Published writing entries appear in RSS |
 | Package manager | Bun (`bun.lock`) | Fast package installation, workspace orchestration, and script runner |
@@ -366,18 +366,20 @@ Do not invent the author's feelings, childhood stories, collaborations, complete
 
 ## 11. Build, preview, and deployment
 
-The established local environment uses Bun 1.4+ (as native runtime, package manager, script runner, and test runner). Node is no longer required. The repository lockfile (`bun.lock`) should be committed.
+Use the Bun version pinned in `package.json` for the site runtime, package manager, and test runner. Commit changes to `bun.lock` with dependency updates.
 
 ```bash
-bun install
+bun install --frozen-lockfile
+bun run check:quick
 bun run check
+bun run test
 bun run build
 bun run preview
 ```
 
-Use `bun install` for repeatable installs from `bun.lock`. Preview requires a successful build.
+The quick checker covers TypeScript and TSX. Run Astro check for diagnostics in `.astro` templates. Preview requires a successful build.
 
-The GitHub Pages workflow runs on pushes to `main` after its push trigger is enabled. The optimized setup keeps checks on PRs and the production check/build in the Pages workflow, rather than duplicating the same build on every push.
+The check workflow runs Astro and unit checks on pull requests and pushes to `main`. Site changes in pull requests also run a fixture-enabled build with Chromium. The GitHub Pages workflow builds and publishes the production site on eligible pushes to `main` and on manual dispatch.
 
 Build-time variables:
 

@@ -1,5 +1,5 @@
-import { JSDOM } from 'jsdom';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+// @vitest-environment jsdom
+import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { act } from 'react';
 import ReactDOM from 'react-dom/client';
 import { linspace, compileExpression, sweepFunction } from '../src/lib/engineering/evaluator';
@@ -18,26 +18,10 @@ import { Tooltip } from '../src/components/mdx/Tooltip';
 // ---------------------------------------------------------------------------
 // jsdom environment setup for MDX component tests
 // ---------------------------------------------------------------------------
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
-  pretendToBeVisual: true,
-});
-
-const win = dom.window as unknown as Window & typeof globalThis;
-const doc = win.document;
-
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-if (typeof win !== 'undefined') {
-  (win as any).IS_REACT_ACT_ENVIRONMENT = true;
-}
-globalThis.window = win;
-globalThis.document = doc;
-globalThis.Event = win.Event;
-globalThis.MouseEvent = win.MouseEvent;
-globalThis.KeyboardEvent = win.KeyboardEvent;
-Object.defineProperty(globalThis, 'navigator', { value: win.navigator, configurable: true });
 (globalThis as any).URL.createObjectURL = () => 'blob:mock-url';
 (globalThis as any).URL.revokeObjectURL = () => {};
-win.HTMLCanvasElement.prototype.getContext = (() => ({
+window.HTMLCanvasElement.prototype.getContext = (() => ({
   fillRect: () => {},
   clearRect: () => {},
   getImageData: () => ({ data: new Uint8ClampedArray(1000) }),
@@ -140,7 +124,7 @@ describe('Scoped Reactive State', () => {
   });
 
   it('notifies subscribers of changes', () => {
-    const listener = vi.fn();
+    const listener = mock();
     const unsub = subscribeParameter(scope, listener);
 
     setParameter(scope, 'altitude', 35000);
@@ -157,8 +141,8 @@ describe('React MDX Components', () => {
   let root: ReactDOM.Root;
 
   beforeEach(() => {
-    container = doc.createElement('div');
-    doc.body.appendChild(container);
+    container = document.createElement('div');
+    document.body.appendChild(container);
     root = ReactDOM.createRoot(container);
   });
 
@@ -249,7 +233,7 @@ describe('React MDX Components', () => {
     await act(async () => {
       const proto = Object.getPrototypeOf(searchInput);
       const set = Object.getOwnPropertyDescriptor(proto, 'value')?.set
-        ?? Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')?.set;
+        ?? Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
       set?.call(searchInput, 'Hydrogen');
 
       const tracker = (searchInput as any)._valueTracker;

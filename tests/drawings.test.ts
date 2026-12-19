@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { airfoilCoordinates, drawingInfo, drawingSvg } from '../src/lib/drawings';
 import { sourceLinks } from '../src/lib/sourceLinks';
 

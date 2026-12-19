@@ -17,21 +17,24 @@ Built with a minimal layout, light and dark themes, and subtle red-orange accent
 
 ## Development
 
-Requires **Bun 1.4+** (native runtime, package manager, and test runner). Node is not required.
+Use the Bun version pinned in `package.json` under `packageManager`. The site scripts run with Bun.
 
 ```bash
-bun install
+bun install --frozen-lockfile
 bun run dev
 ```
 
 | Command | Description |
 | --- | --- |
 | `bun run dev` | Start the development server (runs with Bun runtime) |
-| `bun run check` | Check Astro and TypeScript |
-| `bun run build` | Build the site into `dist/` |
+| `bun run check` | Check Astro templates and TypeScript with Astro |
+| `bun run check:quick` | Incrementally check TypeScript and TSX with Bun |
+| `bun run build` | Build the site and Pagefind index into `dist/` |
+| `bun run build:quick` | Build the site without generating the Pagefind index |
 | `bun run preview` | Preview the production build |
-| `bun run test` | Run Vitest unit tests |
-| `bun run test:core` | Run core formula and data suite via Bun test runner |
+| `bun run test` | Run all site unit, component, formula, and data tests |
+| `bun run test --coverage` | Report native test coverage |
+| `bun run test:browser` | Run Chromium regressions against a fixture-enabled preview |
 
 ## Project Structure
 
@@ -109,4 +112,4 @@ The second pass adds [ten engineering-focused refinements](docs/engineering-desi
 - [Focused component audit and verification limits](docs/mdx-focused-audit.md)
 - [Giscus setup, themes, thread mapping and deployment checks](docs/giscus-integration.md)
 
-Run the dependency-free regression suite with `bun run test:core`; use the full check/build/browser workflow before deployment.
+See [local browser validation](docs/audit-fixes.md#recommended-local-validation) and the [Bun 1.5 toolchain report](docs/bun-1.5-toolchain.md).
