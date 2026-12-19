@@ -49,7 +49,7 @@ The site is a static Astro application. Source content is converted to HTML duri
 | Validation | Zod schemas in `src/content.config.ts` | Frontmatter must match the collection |
 | Styling | Plain CSS + Engineering Design System | Tailwind utility classes are not used |
 | Interactive visuals | React 19, Three.js, uPlot, and `@paper-design/shaders-react` | Used for interactive plots, 3D models, and decorative shader cards |
-| Social previews | Build-generated 1200 × 630 PNGs rendered with Sharp | Each page gets an absolute `og:image` and Twitter card URL |
+| Social previews | Build-generated 1200 × 630 PNGs rendered with `@napi-rs/image` | Each page gets an absolute `og:image` and Twitter card URL |
 | Equations | satteri-katex + KaTeX | LaTeX-style math rendered at build time |
 | Markdown pipeline | Satteri processor (`@astrojs/markdown-satteri`) | Rust-based processor with math and engineering annotations |
 | Syntax highlighting | Shiki | Use fenced code blocks with a language |
@@ -161,7 +161,7 @@ The home-page hero also uses a static `mesh` shader atmosphere with a CSS gradie
 
 The static build generates branded 1200 × 630 PNG cards at `/og/`. The home card shows only “Vansh's Technical Blog” over a soft orange and blue gradient. Writing and project cards use the entry's title on the same background. The About, Writing, Projects, and 404 pages have their own labels and card images. `Base.astro` points Open Graph and Twitter metadata to these generated images and includes the configured Pages base path in each absolute URL.
 
-Add content entries through the normal collections; published entries receive a card automatically during build, while drafts are omitted. The generator lives in `src/pages/og/[...slug].png.ts` and uses Sharp, which must remain a direct project dependency for reliable builds.
+Add content entries through the normal collections; published entries receive a card automatically during build, while drafts are omitted. The generator in `src/pages/og/[...slug].png.ts` rasterizes the site’s SVG cards with `@napi-rs/image`. Astro’s asset service uses the same library through `@astrojs/image-napi`.
 
 Important validation rules:
 

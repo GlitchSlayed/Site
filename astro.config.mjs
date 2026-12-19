@@ -1,4 +1,5 @@
 import { defineConfig, fontProviders } from 'astro/config';
+import { napiImageService } from '@astrojs/image-napi';
 import fs from 'node:fs';
 import path from 'node:path';
 import mdx from '@astrojs/mdx';
@@ -78,6 +79,7 @@ export default defineConfig({
   trailingSlash: 'always',
   output: 'static',
   compressHTML: true,
+  image: { service: napiImageService() },
   build: {
     concurrency: 4,
   },

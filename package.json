@@ -19,13 +19,15 @@
     "format": "biome format --write src tests"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "^0.4.7",
-    "@astrojs/mdx": "^8.1.1",
+    "@astrojs/image-napi": "0.1.0",
+    "@astrojs/markdown-satteri": "0.5.0",
+    "@astrojs/mdx": "8.2.0",
     "@astrojs/react": "^7.1.1",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
+    "@napi-rs/image": "1.16.1",
     "@paper-design/shaders-react": "0.0.82",
-    "astro": "^7.4.2",
+    "astro": "7.5.2",
     "astro-pagefind": "^2.0.1",
     "katex": "^0.19.1",
     "mdast-util-from-markdown": "2.1.0",
@@ -34,7 +36,6 @@
     "react-dom": "^19.3.1",
     "satteri": "0.11.7",
     "satteri-katex": "0.3.0",
-    "sharp": "^0.35.5",
     "three": "^0.186.1",
     "uplot": "^1.6.32"
   },
@@ -52,9 +53,6 @@
   "engines": {
     "bun": "^1.5.0"
   },
-  "trustedDependencies": [
-    "sharp"
-  ],
   "overrides": {
     "katex": "^0.19.1"
   }

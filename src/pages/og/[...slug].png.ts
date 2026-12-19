@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import { CompressionType, Transformer } from '@napi-rs/image';
 import { getCollection } from 'astro:content';
 
 import { socialCardSvg, type SocialCard as Card } from '../../lib/socialCard';
@@ -34,7 +34,9 @@ export async function getStaticPaths() {
 }
 
 export async function GET({ props }: { props: Card }) {
-  const png = await sharp(Buffer.from(socialCardSvg(props))).png({ compressionLevel: 7 }).toBuffer();
+  const png = await Transformer.fromSvg(socialCardSvg(props)).png({
+    compressionType: CompressionType.Best,
+  });
   return new Response(new Uint8Array(png), {
     headers: {
       'Content-Type': 'image/png',
